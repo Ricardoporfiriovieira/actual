@@ -207,6 +207,13 @@ export const schema = {
     created_at: f('integer', { required: true }),
     tombstone: f('boolean'),
   },
+  sync_snapshots: {
+    id: f('id'),
+    account_id: f('id', { ref: 'accounts' }),
+    sync_id: f('string'),
+    timestamp: f('string'),
+    data: f('string'),
+  },
 };
 
 export const schemaConfig: SchemaConfig = {
