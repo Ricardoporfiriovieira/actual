@@ -780,7 +780,8 @@ class AccountInternal extends PureComponent<
       | 'remove-sorting'
       | 'toggle-cleared'
       | 'toggle-reconciled'
-      | 'toggle-net-worth-chart',
+      | 'toggle-net-worth-chart'
+      | 'toggle-enhanced-diagnostics',
   ) => {
     const accountId = this.props.accountId!;
     const account = this.props.accounts.find(

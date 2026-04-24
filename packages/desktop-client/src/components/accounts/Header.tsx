@@ -203,6 +203,11 @@ export function AccountHeader({
   );
   const showNetWorthChart = showNetWorthChartPref === 'true';
 
+  const [enhancedDiagnosticsPref, setEnhancedDiagnosticsPref] = useSyncedPref(
+    `sync-enhanced-diagnostics-${accountId}`,
+  );
+  const enhancedDiagnostics = enhancedDiagnosticsPref === 'true';
+
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
   const locale = useLocale();
 
@@ -512,7 +517,16 @@ export function AccountHeader({
                       showBalances={showBalances}
                       showCleared={showCleared}
                       showReconciled={showReconciled}
-                      onMenuSelect={onMenuSelect}
+                      enhancedDiagnostics={enhancedDiagnostics}
+                      onMenuSelect={item => {
+                        if (item === 'toggle-enhanced-diagnostics') {
+                          setEnhancedDiagnosticsPref(
+                            enhancedDiagnostics ? 'false' : 'true',
+                          );
+                        } else {
+                          onMenuSelect(item);
+                        }
+                      }}
                     />
                   </Dialog>
                 </Popover>
@@ -735,6 +749,7 @@ type AccountMenuProps = {
   canShowBalances: boolean;
   showCleared: boolean;
   showReconciled: boolean;
+  enhancedDiagnostics: boolean;
   isSorted: boolean;
   onMenuSelect: (
     item:
@@ -747,7 +762,8 @@ type AccountMenuProps = {
       | 'remove-sorting'
       | 'toggle-cleared'
       | 'toggle-reconciled'
-      | 'toggle-net-worth-chart',
+      | 'toggle-net-worth-chart'
+      | 'toggle-enhanced-diagnostics',
   ) => void;
 };
 
@@ -759,6 +775,7 @@ function AccountMenu({
   canShowBalances,
   showCleared,
   showReconciled,
+  enhancedDiagnostics,
   isSorted,
   onMenuSelect,
 }: AccountMenuProps) {
@@ -807,6 +824,12 @@ function AccountMenu({
           text: showReconciled
             ? t('Hide reconciled transactions')
             : t('Show reconciled transactions'),
+        },
+        {
+          name: 'toggle-enhanced-diagnostics',
+          text: enhancedDiagnostics
+            ? t('Disable enhanced diagnostics')
+            : t('Enable enhanced diagnostics'),
         },
         { name: 'export', text: t('Export') },
         ...(account && !account.closed
