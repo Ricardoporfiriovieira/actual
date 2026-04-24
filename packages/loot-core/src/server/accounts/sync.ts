@@ -1,4 +1,6 @@
 // @ts-strict-ignore
+import crypto from 'crypto';
+
 import * as dateFns from 'date-fns';
 
 import * as asyncStorage from '#platform/server/asyncStorage';
@@ -273,7 +275,8 @@ async function downloadSimpleFinTransactions(
 }
 
 async function downloadPluggyAiTransactions(
-  acctId: AccountEntity['id'],
+  id: AccountEntity['id'],
+  acctId: string,
   since: string,
 ) {
   const userToken = await asyncStorage.getItem('user-token');
@@ -297,6 +300,25 @@ async function downloadPluggyAiTransactions(
     throw BankSyncError(res.error_type, res.error_code);
   } else if ('error' in res) {
     throw BankSyncError('Connection', res.error);
+  }
+
+  try {
+    const enhancedDiagnostics = await aqlQuery(
+      q('preferences')
+        .filter({ id: `sync-enhanced-diagnostics-${id}` })
+        .select('value'),
+    ).then(data => String(data?.data?.[0]?.value ?? 'false') === 'true');
+
+    if (enhancedDiagnostics) {
+      await db.insertWithUUID('sync_snapshots', {
+        account_id: id,
+        sync_id: crypto.randomUUID(),
+        timestamp: new Date().toISOString(),
+        data: JSON.stringify(res),
+      });
+    }
+  } catch (err) {
+    logger.error('Error saving sync snapshot:', err);
   }
 
   let retVal = {};
@@ -665,6 +687,12 @@ export async function matchTransactions(
 ) {
   logger.log('Performing transaction reconciliation matching');
 
+  const enhancedDiagnostics = await aqlQuery(
+    q('preferences')
+      .filter({ id: `sync-enhanced-diagnostics-${acctId}` })
+      .select('value'),
+  ).then(data => String(data?.data?.[0]?.value ?? 'false') === 'true');
+
   const reimportDeleted =
     reimportDeletedOverride !== undefined
       ? reimportDeletedOverride
@@ -715,6 +743,11 @@ export async function matchTransactions(
 
       if (match) {
         hasMatched.add(match.id);
+        if (enhancedDiagnostics) {
+          logger.log(
+            `[SYNC-DIAG] Account ${acctId}: Exact ID match for ${trans.imported_id}`,
+          );
+        }
       }
     }
 
@@ -828,6 +861,11 @@ export async function matchTransactions(
 
       if (match) {
         hasMatched.add(match.id);
+        if (enhancedDiagnostics) {
+          logger.log(
+            `[SYNC-DIAG] Account ${acctId}: Fuzzy payee match for ${data.payee_name}`,
+          );
+        }
         return { ...data, match };
       }
     }
@@ -843,9 +881,21 @@ export async function matchTransactions(
       const match = data.fuzzyDataset.find(row => !hasMatched.has(row.id));
       if (match) {
         hasMatched.add(match.id);
+        if (enhancedDiagnostics) {
+          logger.log(
+            `[SYNC-DIAG] Account ${acctId}: Fuzzy general match for amount ${data.trans.amount}`,
+          );
+        }
         return { ...data, match };
       }
     }
+
+    if (!data.match && enhancedDiagnostics) {
+      logger.log(
+        `[SYNC-DIAG] Account ${acctId}: No match found, treating as NEW`,
+      );
+    }
+
     return data;
   });
 
@@ -994,7 +1044,7 @@ async function processBankSyncDownload(
 
     const payee = await getStartingBalancePayee();
 
-    return runMutator(async () => {
+    const result = await runMutator(async () => {
       const initialId = await db.insertTransaction({
         account: id,
         amount: balanceToUse,
@@ -1019,6 +1069,9 @@ async function processBankSyncDownload(
         added: [initialId, ...result.added],
       };
     });
+
+    await purgeSyncSnapshots();
+    return result;
   }
 
   const transactions = originalTransactions.map(trans => ({
@@ -1026,7 +1079,7 @@ async function processBankSyncDownload(
     account: id,
   }));
 
-  return runMutator(async () => {
+  const result = await runMutator(async () => {
     const result = await reconcileTransactions(
       id,
       importTransactions ? transactions : [],
@@ -1043,6 +1096,16 @@ async function processBankSyncDownload(
 
     return result;
   });
+
+  await purgeSyncSnapshots();
+  return result;
+}
+
+async function purgeSyncSnapshots() {
+  const cutoffDate = monthUtils.subDays(monthUtils.currentDay(), 30);
+  await db.runQuery('DELETE FROM sync_snapshots WHERE timestamp < ?', [
+    cutoffDate,
+  ]);
 }
 
 export async function syncAccount(
@@ -1065,7 +1128,7 @@ export async function syncAccount(
   if (acctRow.account_sync_source === 'simpleFin') {
     download = await downloadSimpleFinTransactions(acctId, syncStartDate);
   } else if (acctRow.account_sync_source === 'pluggyai') {
-    download = await downloadPluggyAiTransactions(acctId, syncStartDate);
+    download = await downloadPluggyAiTransactions(id, acctId, syncStartDate);
   } else if (acctRow.account_sync_source === 'goCardless') {
     download = await downloadGoCardlessTransactions(
       userId,
@@ -1081,7 +1144,7 @@ export async function syncAccount(
     );
   }
 
-  return processBankSyncDownload(
+  const result = await processBankSyncDownload(
     download,
     id,
     acctRow,
@@ -1089,6 +1152,8 @@ export async function syncAccount(
     customStartingBalance,
     customStartingDate,
   );
+
+  return result;
 }
 
 export async function simpleFinBatchSync(
