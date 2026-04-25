@@ -4,26 +4,37 @@
 
 Continuous improvement of Actual Budget through targeted features and integrations.
 
-## Current Milestone: v1.1 AI Agent Integration
+## Current Milestone: v1.2 AI Chat — Working End-to-End
 
-**Goal:** Implement a secure, backend-driven AI Agent (financial copilot) integrated directly into the application, capable of analyzing data, generating reports, and automating tasks via LangChain and existing endpoints.
+**Goal:** Fix the AIWorkerManager budget-loading failure and deliver a fully functional chat experience from the sidebar to real budget data.
 
 **Target features:**
 
-- Backend AI Service using LangChain (Gemini/Claude)
-- Tool Definition Layer for secure API access
-- Secure API Key Management (encrypted at rest)
-- UI Integration (Sidebar, Search bar, Embedded actions)
-- Structured JSON output for Dashboards & Reports (Actual Budget schema)
-- Controlled Execution (Suggestions, Quick Confirm, Strict Confirm)
+- Fix `LOAD_BUDGET` initialization sequence in `AIWorkerManager`
+- End-to-end chat: AgentSidebar → `/ai/query` → LangChain agent → response rendered
+- Agent tools wired to real budget data (transactions, accounts)
+- Onboarding (opt-in) flow completes and unlocks chat
 
-## Validated Requirements (Previous Milestone)
+**Already working (carry-over from v1.1):** authentication, opt-in storage, conversation history API, encrypted key storage, AI routes on sync-server
+
+## Validated Requirements (Previous Milestones)
+
+**v1.0 — Pluggy Integration:**
 
 - Pluggy.ai authentication and account linking
 - Transaction download from Pluggy
 - 3-pass reconciliation engine
 - `imported_id` field as primary dedup key
 - Manual sync trigger
+
+**v1.1 — AI Backend Foundation:**
+
+- Backend AI service on `sync-server` (Express + SQLite)
+- `/ai/query`, `/ai/opt-in`, `/ai/history` routes
+- Encrypted API key storage (AES at rest)
+- LangChain orchestration with Gemini/Claude fallback
+- AI conversation history persisted server-side
+- AgentSidebar.tsx and AIOnboarding.tsx frontend components
 
 ## Active Requirements
 
