@@ -84,6 +84,9 @@
   "dependencies": {
     "@actual-app/crdt": "workspace:*",
     "@actual-app/web": "workspace:*",
+    "@langchain/anthropic": "^0.3.0",
+    "@langchain/google-genai": "^0.1.0",
+    "argon2": "^0.40.1",
     "bcrypt": "^6.0.0",
     "better-sqlite3": "^12.8.0",
     "convict": "^6.2.5",
@@ -94,10 +97,13 @@
     "express-rate-limit": "^8.3.2",
     "express-winston": "^4.2.0",
     "ipaddr.js": "^2.3.0",
+    "langchain": "^0.3.0",
     "migrate": "^2.1.0",
     "openid-client": "^5.7.1",
     "pluggy-sdk": "^0.83.0",
-    "winston": "^3.19.0"
+    "redactum": "^1.0.0",
+    "winston": "^3.19.0",
+    "zod": "^3.23.0"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
