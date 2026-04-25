@@ -7,33 +7,37 @@
 ## Phase Boundary
 This phase establishes the foundational backend architecture for the AI Agent. It includes setting up the LangChain orchestration layer, integrating LLM providers (Gemini/Claude), implementing secure API key management, and building the first set of "Semantic Tools" (Tool Definition Layer) that interface with `loot-core`.
 
+The core deliverable is a functional AI worker service inside `sync-server` capable of executing tools against budget data.
+
 </domain>
 
 <decisions>
 ## Implementation Decisions
 
-### AI Architecture
+### Data Access Architecture
 
-- **Provider:** Support Google Gemini and Anthropic Claude with fallback strategies.
-- **Framework:** Use LangChain for orchestration, tool calling, and multi-step reasoning.
-- **Location:** Backend service integrated with `sync-server`.
+- **D-01:** **Bundle @actual-app/core.** `sync-server` will include `@actual-app/core` as a dependency.
+- **D-02:** **Node.js Polyfills.** Provide the necessary platform polyfills (fs, sqlite, etc.) to allow `loot-core` to run within the `sync-server` Node.js environment.
+- **D-03:** **On-demand Loading.** Budgets will be loaded, decrypted, and initialized for each AI request/session and unloaded thereafter to ensure scalability and isolation.
 
 ### Tool Definition Layer
 
-- **Architecture:** Agent -> Tool Layer -> `loot-core` APIs.
-- **Nature:** Tools must be semantic (business-oriented) and strictly validated.
-- **Output:** Agent returns structured JSON only (Actual Budget report schema).
+- **D-04:** **High-level APIs only.** The AI will interact with budget data exclusively through semantic, high-level business APIs (e.g., `addTransaction`, `getBudgetBalance`). Direct raw AQL or SQL generation by the LLM is prohibited for mutations.
+- **D-05:** **JSON-only Output.** All tool outputs and agent responses must conform to structured JSON (Actual Budget report schema).
 
 ### Security & Privacy
 
-- **Key Storage:** Stored in backend, encrypted at rest (AES). Never in frontend.
-- **Opt-in:** Explicit user opt-in required before sending financial data.
-- **Data Minimization:** Apply anonymization where possible.
+- **D-06:** **Global Opt-in.** Users will enable AI features via a global setting. Once enabled, relevant data can be sent to the configured LLM provider.
+- **D-07:** **Session Auth.** The AI endpoints will reuse existing `sync-server` session cookies for authentication.
+- **D-08:** **Encrypted Key Management.** Provider API keys are stored in the backend, encrypted at rest using AES.
 
-### Execution Model
+### AI History & Context
 
-- **3-Level Model:** L1 (Suggestions), L2 (Quick Confirmation), L3 (Strict Confirmation for destructive/sensitive actions).
-- **Preview:** Mandatory preview before execution for sensitive actions.
+- **D-09:** **Server-side Persistence.** Conversation history will be stored on the server (e.g., in `account.sqlite` or a dedicated `ai_history.sqlite`) to ensure cross-device availability and keep the client stateless.
+
+### Error Handling & Reliability
+
+- **D-10:** **Hybrid Error Recovery.** If the LLM hallucinates (e.g., calls a non-existent tool) or fails, the backend will attempt one internal self-correction retry with an updated prompt before returning an error to the user.
 
 </decisions>
 
@@ -47,28 +51,30 @@ This phase establishes the foundational backend architecture for the AI Agent. I
 - `.planning/REQUIREMENTS.md`
 - `.planning/ROADMAP.md`
 
-### Tech Stack
+### Tech Stack & Integration
 
-- LangChain Documentation
-- `loot-core` API patterns (found in `packages/loot-core/src/server/accounts/sync.ts` and related files)
+- `packages/loot-core/package.json` — Dependency and platform mapping.
+- `packages/sync-server/package.json` — Base for AI backend integration.
+- `packages/loot-core/src/server/accounts/sync.ts` — Reference for sync logic.
 
 </canonical_refs>
 
 <specifics>
 ## Specific Ideas
-- The agent should feel like a "capability" rather than a "place".
-- Controlled Automation: User-configurable permissions for auto-classification vs rule creation.
+- The AI should be accessible via `sync-server` endpoints that the frontend can call.
+- The foundation must support both Google Gemini and Anthropic Claude.
 
 </specifics>
 
 <deferred>
 ## Deferred Ideas
-- Frontend UI components (Sidebar, Search bar) are in Phase 6.
-- Advanced insight generation and complex report automation are in Phase 5.
+- **Frontend UI:** Global Sidebar and Search bar integration (Phase 6).
+- **Advanced Features:** Automated dashboard creation and complex report generation (Phase 5).
+- **Privacy Granularity:** Per-conversation data exclusion (Phase 6).
 
 </deferred>
 
 ---
 
 _Phase: 04-ai-backend-foundation_
-_Context gathered: 2026-04-25 via user technical specification_
+_Context gathered: 2026-04-25_
