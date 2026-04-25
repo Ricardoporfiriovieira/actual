@@ -13,8 +13,8 @@
 - [ ] **REC-03**: **Date Shift Resilience**: Adjust reconciliation to handle ±3 day settlement windows common in Brazilian banking. (Phase 3)
 
 ### Diagnostics (DIAG)
-- [ ] **DIAG-01**: **Sync Instrumentation**: Log raw provider IDs vs. derived internal IDs to diagnose root causes of any remaining duplicates. (Phase 1)
-- [ ] **DIAG-02**: **Deduplication Trace**: Provide a way to trace deduplication decisions (e.g., "Matched via Pix ID", "Matched via fuzzy") in logs. (Phase 1)
+- [x] **DIAG-01**: **Sync Instrumentation**: Log raw provider IDs vs. derived internal IDs to diagnose root causes of any remaining duplicates. (Phase 1)
+- [x] **DIAG-02**: **Deduplication Trace**: Provide a way to trace deduplication decisions (e.g., "Matched via Pix ID", "Matched via fuzzy") in logs. (Phase 1)
 
 ## Traceability
 
@@ -26,8 +26,8 @@
 | REC-01 | Phase 3 | Pending |
 | REC-02 | Phase 3 | Pending |
 | REC-03 | Phase 3 | Pending |
-| DIAG-01 | Phase 1 | Pending |
-| DIAG-02 | Phase 1 | Pending |
+| DIAG-01 | Phase 1 | Complete |
+| DIAG-02 | Phase 1 | Complete |
 
 ## v2 / Deferred
 - [ ] **AUTO-SYNC**: Automatic background sync scheduling.
@@ -38,4 +38,4 @@
 - **UI-REDESIGN**: Major changes to the sync modal or account views.
 
 ---
-*Last updated: 2026-04-23*
+*Last updated: 2026-04-24*
