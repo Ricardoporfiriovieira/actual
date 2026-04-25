@@ -89,7 +89,7 @@ describe('resolvePluggyTransaction', () => {
     expect(result.normalized_payee).toBe('Fulano Silva');
   });
 
-  it('re-importing the same transaction produces the same synthetic ID', () => {
+  it('re-importing the same transaction produces the same synthetic ID', async () => {
     const raw = {
       id: 'pluggy-uuid-1',
       date: '2024-06-01',
@@ -97,8 +97,8 @@ describe('resolvePluggyTransaction', () => {
       description: 'Supermercado ABC',
       descriptionRaw: 'Supermercado ABC',
     };
-    const first = resolvePluggyTransaction(raw);
-    const second = resolvePluggyTransaction({ ...raw });
+    const first = await resolvePluggyTransaction(raw);
+    const second = await resolvePluggyTransaction({ ...raw });
     expect(first.imported_id).toBe(second.imported_id);
   });
 });
@@ -154,14 +154,18 @@ describe('normalizePayee', () => {
 });
 
 describe('generateSyntheticId', () => {
-  it('produces a 64-char hex SHA-256 hash', () => {
+  it('produces a 64-char hex SHA-256 hash', async () => {
     const id = generateSyntheticId('2024-03-15', -15050, 'Supermercado ABC');
     expect(id).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it('is deterministic for the same inputs', () => {
-    const first = generateSyntheticId('2024-03-15', -15050, 'Supermercado ABC');
-    const second = generateSyntheticId(
+  it('is deterministic for the same inputs', async () => {
+    const first = await generateSyntheticId(
+      '2024-03-15',
+      -15050,
+      'Supermercado ABC',
+    );
+    const second = await generateSyntheticId(
       '2024-03-15',
       -15050,
       'Supermercado ABC',
@@ -169,27 +173,55 @@ describe('generateSyntheticId', () => {
     expect(first).toBe(second);
   });
 
-  it('differs when date changes', () => {
-    const id1 = generateSyntheticId('2024-03-15', -15050, 'Supermercado ABC');
-    const id2 = generateSyntheticId('2024-03-16', -15050, 'Supermercado ABC');
+  it('differs when date changes', async () => {
+    const id1 = await generateSyntheticId(
+      '2024-03-15',
+      -15050,
+      'Supermercado ABC',
+    );
+    const id2 = await generateSyntheticId(
+      '2024-03-16',
+      -15050,
+      'Supermercado ABC',
+    );
     expect(id1).not.toBe(id2);
   });
 
-  it('differs when amount changes', () => {
-    const id1 = generateSyntheticId('2024-03-15', -15050, 'Supermercado ABC');
-    const id2 = generateSyntheticId('2024-03-15', -15051, 'Supermercado ABC');
+  it('differs when amount changes', async () => {
+    const id1 = await generateSyntheticId(
+      '2024-03-15',
+      -15050,
+      'Supermercado ABC',
+    );
+    const id2 = await generateSyntheticId(
+      '2024-03-15',
+      -15051,
+      'Supermercado ABC',
+    );
     expect(id1).not.toBe(id2);
   });
 
-  it('differs when description changes', () => {
-    const id1 = generateSyntheticId('2024-03-15', -15050, 'Supermercado ABC');
-    const id2 = generateSyntheticId('2024-03-15', -15050, 'Supermercado XYZ');
+  it('differs when description changes', async () => {
+    const id1 = await generateSyntheticId(
+      '2024-03-15',
+      -15050,
+      'Supermercado ABC',
+    );
+    const id2 = await generateSyntheticId(
+      '2024-03-15',
+      -15050,
+      'Supermercado XYZ',
+    );
     expect(id1).not.toBe(id2);
   });
 
-  it('uses trimmed descriptionRaw to ensure stability', () => {
-    const id1 = generateSyntheticId('2024-03-15', -15050, 'Supermercado ABC');
-    const id2 = generateSyntheticId(
+  it('uses trimmed descriptionRaw to ensure stability', async () => {
+    const id1 = await generateSyntheticId(
+      '2024-03-15',
+      -15050,
+      'Supermercado ABC',
+    );
+    const id2 = await generateSyntheticId(
       '2024-03-15',
       -15050,
       '  Supermercado ABC  ',

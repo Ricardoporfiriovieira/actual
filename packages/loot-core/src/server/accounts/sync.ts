@@ -1,6 +1,4 @@
 // @ts-strict-ignore
-import crypto from 'crypto';
-
 import * as dateFns from 'date-fns';
 
 import * as asyncStorage from '#platform/server/asyncStorage';
@@ -36,6 +34,7 @@ import type {
 } from '#types/models';
 
 import { getStartingBalancePayee } from './payees';
+import { resolvePluggyTransaction } from './pluggy-id-resolver';
 import { title } from './title';
 
 function BankSyncError(type: string, code: string, details?: object) {
@@ -407,7 +406,11 @@ async function normalizeTransactions(
   return { normalized, payeesToCreate };
 }
 
-async function normalizeBankSyncTransactions(transactions, acctId) {
+async function normalizeBankSyncTransactions(
+  transactions,
+  acctId,
+  syncSource?: string,
+) {
   const payeesToCreate = new Map();
 
   const [customMappingsRaw, importPending, importNotes] = await Promise.all([
@@ -458,24 +461,52 @@ async function normalizeBankSyncTransactions(transactions, acctId) {
       throw new Error('`payeeName` is required when adding a transaction');
     }
 
-    trans.imported_payee = trans.imported_payee || payeeName;
-    if (trans.imported_payee) {
-      trans.imported_payee = trans.imported_payee.trim();
+    let imported_id: string | undefined;
+    let resolvedPayeeName = payeeName;
+
+    if (syncSource === 'pluggyai') {
+      // Reconstruct the PluggyRawTransaction shape from the flattened trans.
+      // The Pluggy sync server merges flattenObject(originalTrans) with
+      // newTrans, so nested fields like paymentData.endToEndId arrive as
+      // dot-notation string keys on the flat object.
+      const endToEndId = trans['paymentData.endToEndId'] as string | undefined;
+      const pluggyRaw = {
+        id: (trans.id ?? trans.transactionId) as string,
+        date: trans.date as string,
+        amount: trans.transactionAmount.amount as number,
+        description: trans.description as string | undefined,
+        descriptionRaw: trans.descriptionRaw as string | undefined,
+        reference: trans.reference as string | undefined,
+        providerId: trans.providerId as string | undefined,
+        paymentData: endToEndId ? { endToEndId } : undefined,
+      };
+      const resolved = await resolvePluggyTransaction(pluggyRaw);
+      imported_id = resolved.imported_id;
+      resolvedPayeeName = resolved.normalized_payee || payeeName;
+    } else {
+      imported_id = trans.transactionId;
+      if (
+        trans.cleared &&
+        !trans.transactionId &&
+        trans.internalTransactionId
+      ) {
+        imported_id = `${trans.account}-${trans.internalTransactionId}`;
+      }
     }
 
-    let imported_id = trans.transactionId;
-    if (trans.cleared && !trans.transactionId && trans.internalTransactionId) {
-      imported_id = `${trans.account}-${trans.internalTransactionId}`;
+    trans.imported_payee = trans.imported_payee || resolvedPayeeName;
+    if (trans.imported_payee) {
+      trans.imported_payee = trans.imported_payee.trim();
     }
 
     // It's important to resolve both the account and payee early so
     // when rules are run, they have the right data. Resolving payees
     // also simplifies the payee creation process
     trans.account = acctId;
-    trans.payee = await resolvePayee(trans, payeeName, payeesToCreate);
+    trans.payee = await resolvePayee(trans, resolvedPayeeName, payeesToCreate);
 
     normalized.push({
-      payee_name: payeeName,
+      payee_name: resolvedPayeeName,
       trans: {
         amount: amountToInteger(trans.amount),
         payee: trans.payee,
@@ -527,6 +558,7 @@ export async function reconcileTransactions(
   defaultCleared = true,
   updateDates = false,
   reimportDeleted?: boolean,
+  syncSource?: string,
 ): Promise<ReconcileTransactionsResult> {
   logger.log('Performing transaction reconciliation');
 
@@ -546,6 +578,7 @@ export async function reconcileTransactions(
     isBankSyncAccount,
     strictIdChecking,
     reimportDeleted,
+    syncSource,
   );
 
   // Finally, generate & commit the changes
@@ -684,6 +717,7 @@ export async function matchTransactions(
   isBankSyncAccount = false,
   strictIdChecking = true,
   reimportDeletedOverride?: boolean,
+  syncSource?: string,
 ) {
   logger.log('Performing transaction reconciliation matching');
 
@@ -704,14 +738,9 @@ export async function matchTransactions(
 
   const hasMatched = new Set();
 
-  const transactionNormalization = isBankSyncAccount
-    ? normalizeBankSyncTransactions
-    : normalizeTransactions;
-
-  const { normalized, payeesToCreate } = await transactionNormalization(
-    transactions,
-    acctId,
-  );
+  const { normalized, payeesToCreate } = isBankSyncAccount
+    ? await normalizeBankSyncTransactions(transactions, acctId, syncSource)
+    : await normalizeTransactions(transactions, acctId);
 
   // The first pass runs the rules, and preps data for fuzzy matching
   const accounts: db.DbAccount[] = await db.getAccounts();
@@ -1063,6 +1092,8 @@ async function processBankSyncDownload(
         false,
         true,
         updateDates,
+        undefined,
+        acctRow.account_sync_source,
       );
       return {
         ...result,
@@ -1088,6 +1119,8 @@ async function processBankSyncDownload(
       false,
       true,
       updateDates,
+      undefined,
+      acctRow.account_sync_source,
     );
 
     if (currentBalance != null) {
@@ -1103,9 +1136,7 @@ async function processBankSyncDownload(
 
 async function purgeSyncSnapshots() {
   const cutoffDate = monthUtils.subDays(monthUtils.currentDay(), 30);
-  await db.runQuery('DELETE FROM sync_snapshots WHERE timestamp < ?', [
-    cutoffDate,
-  ]);
+  db.runQuery('DELETE FROM sync_snapshots WHERE timestamp < ?', [cutoffDate]);
 }
 
 export async function syncAccount(

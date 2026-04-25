@@ -1,5 +1,3 @@
-import crypto from 'crypto';
-
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -15,7 +13,7 @@ const PAYEE_PREFIXES: RegExp[] = [
 ];
 
 export function normalizePayee(name: string): string {
-  let result = name;
+  const result = name;
   for (const pattern of PAYEE_PREFIXES) {
     const stripped = result.replace(pattern, '');
     if (stripped !== result) {
@@ -25,13 +23,17 @@ export function normalizePayee(name: string): string {
   return result.trim();
 }
 
-export function generateSyntheticId(
+export async function generateSyntheticId(
   date: string,
   amountInCents: number,
   descriptionRaw: string,
-): string {
+): Promise<string> {
   const payload = `${date}|${amountInCents}|${descriptionRaw.trim()}`;
-  return crypto.createHash('sha256').update(payload, 'utf8').digest('hex');
+  const encoder = new TextEncoder();
+  const data = encoder.encode(payload);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 type PluggyPaymentData = {
@@ -58,9 +60,9 @@ function isUUID(value: string): boolean {
   return UUID_PATTERN.test(value);
 }
 
-export function resolvePluggyTransaction(
+export async function resolvePluggyTransaction(
   raw: PluggyRawTransaction,
-): ResolvedPluggyTransaction {
+): Promise<ResolvedPluggyTransaction> {
   const descriptionRaw = raw.descriptionRaw ?? raw.description ?? '';
   const normalized_payee = normalizePayee(descriptionRaw);
 
@@ -79,7 +81,7 @@ export function resolvePluggyTransaction(
 
   if (descriptionRaw) {
     const amountInCents = Math.round(raw.amount * 100);
-    const syntheticId = generateSyntheticId(
+    const syntheticId = await generateSyntheticId(
       raw.date,
       amountInCents,
       descriptionRaw,
