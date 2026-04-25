@@ -169,9 +169,9 @@ export function CreateAccountModal({
           orgDomain: null,
           orgId: oldAccount.id,
           balance:
-            oldAccount.type === 'BANK'
-              ? oldAccount.bankData.automaticallyInvestedBalance +
-                oldAccount.bankData.closingBalance
+            oldAccount.type === 'BANK' && oldAccount.bankData
+              ? (oldAccount.bankData.automaticallyInvestedBalance || 0) +
+                (oldAccount.bankData.closingBalance || 0)
               : oldAccount.balance,
         };
 
