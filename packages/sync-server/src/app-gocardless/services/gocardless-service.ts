@@ -43,10 +43,10 @@ import { GoCardlessApi, GoCardlessApiError } from './gocardless-api';
 
 const clients = new Map<string, GoCardlessApi>();
 
-const getGocardlessClient = (): GoCardlessApi => {
+const getGocardlessClient = async (): Promise<GoCardlessApi> => {
   const secrets = {
-    secretId: secretsService.get(SecretName.gocardless_secretId),
-    secretKey: secretsService.get(SecretName.gocardless_secretKey),
+    secretId: await secretsService.get(SecretName.gocardless_secretId),
+    secretKey: await secretsService.get(SecretName.gocardless_secretKey),
   };
 
   const hash = JSON.stringify(secrets);
@@ -87,10 +87,9 @@ export const handleGoCardlessError = (error: unknown): never => {
 };
 
 export const goCardlessService = {
-  isConfigured: (): boolean => {
-    return !!(
-      getGocardlessClient().secretId && getGocardlessClient().secretKey
-    );
+  isConfigured: async (): Promise<boolean> => {
+    const client = await getGocardlessClient();
+    return !!(client.secretId && client.secretKey);
   },
 
   setToken: async (): Promise<void> => {
@@ -107,7 +106,8 @@ export const goCardlessService = {
       }
     };
 
-    if (isExpiredJwtToken(getGocardlessClient().token)) {
+    const gocardlessClient = await getGocardlessClient();
+    if (isExpiredJwtToken(gocardlessClient.token)) {
       await client.generateToken().catch(handleGoCardlessError);
     }
   },
@@ -431,7 +431,7 @@ export const goCardlessService = {
 // All GoCardless API calls go through this object so tests can mock it easily.
 export const client = {
   getBalances: async (accountId: GoCardlessAccountId): Promise<GetBalances> =>
-    await getGocardlessClient().getAccountBalances(accountId),
+    await (await getGocardlessClient()).getAccountBalances(accountId),
   getTransactions: async ({
     accountId,
     dateFrom,
@@ -441,33 +441,35 @@ export const client = {
     dateFrom?: string;
     dateTo?: string;
   }): Promise<GetTransactionsResponse> =>
-    await getGocardlessClient().getAccountTransactions({
+    await (
+      await getGocardlessClient()
+    ).getAccountTransactions({
       accountId,
       dateFrom,
       dateTo,
     }),
   getInstitutions: async (country: string): Promise<Institution[]> =>
-    await getGocardlessClient().getInstitutions({ country }),
+    await (await getGocardlessClient()).getInstitutions({ country }),
   getInstitutionById: async (
     institutionId: GoCardlessInstitutionId,
   ): Promise<Institution> =>
-    await getGocardlessClient().getInstitutionById(institutionId),
+    await (await getGocardlessClient()).getInstitutionById(institutionId),
   getDetails: async (
     accountId: GoCardlessAccountId,
   ): Promise<AccountDetailsResponse> =>
-    await getGocardlessClient().getAccountDetails(accountId),
+    await (await getGocardlessClient()).getAccountDetails(accountId),
   getMetadata: async (
     accountId: GoCardlessAccountId,
   ): Promise<GoCardlessAccountMetadata> =>
-    await getGocardlessClient().getAccountMetadata(accountId),
+    await (await getGocardlessClient()).getAccountMetadata(accountId),
   getRequisitionById: async (
     requisitionId: GoCardlessRequisitionId,
   ): Promise<Requisition> =>
-    await getGocardlessClient().getRequisitionById(requisitionId),
+    await (await getGocardlessClient()).getRequisitionById(requisitionId),
   deleteRequisition: async (
     requisitionId: GoCardlessRequisitionId,
   ): Promise<{ summary: string; detail: string }> =>
-    await getGocardlessClient().deleteRequisition(requisitionId),
+    await (await getGocardlessClient()).deleteRequisition(requisitionId),
   initSession: async ({
     redirectUrl,
     institutionId,
@@ -489,7 +491,9 @@ export const client = {
     redirectImmediate: boolean;
     accountSelection: boolean;
   }): Promise<Requisition> =>
-    await getGocardlessClient().initSession({
+    await (
+      await getGocardlessClient()
+    ).initSession({
       redirectUrl,
       institutionId,
       referenceId,
@@ -501,11 +505,11 @@ export const client = {
       accountSelection,
     }),
   generateToken: async (): Promise<TokenResponse> =>
-    await getGocardlessClient().generateToken(),
+    await (await getGocardlessClient()).generateToken(),
   exchangeToken: async ({
     refreshToken,
   }: {
     refreshToken: string;
   }): Promise<TokenResponse> =>
-    await getGocardlessClient().exchangeToken({ refreshToken }),
+    await (await getGocardlessClient()).exchangeToken({ refreshToken }),
 };

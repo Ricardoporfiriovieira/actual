@@ -45,14 +45,14 @@ app.post('/', async (req, res) => {
     }
   }
 
-  secretsService.set(name, value);
+  await secretsService.set(name, value);
 
   res.status(200).send({ status: 'ok' });
 });
 
 app.get('/:name', async (req, res) => {
   const name = req.params.name;
-  const keyExists = secretsService.exists(name);
+  const keyExists = await secretsService.exists(name);
   if (keyExists) {
     res.sendStatus(204);
   } else {

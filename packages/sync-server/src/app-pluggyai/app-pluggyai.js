@@ -18,7 +18,7 @@ app.use(validateSessionMiddleware);
 app.post(
   '/status',
   handleError(async (req, res) => {
-    const clientId = secretsService.get(SecretName.pluggyai_clientId);
+    const clientId = await secretsService.get(SecretName.pluggyai_clientId);
     const configured = clientId != null;
 
     res.send({
@@ -34,7 +34,7 @@ app.post(
   '/accounts',
   handleError(async (req, res) => {
     try {
-      const itemIdsStr = secretsService.get(SecretName.pluggyai_itemIds);
+      const itemIdsStr = await secretsService.get(SecretName.pluggyai_itemIds);
       const itemIds = itemIdsStr
         ? itemIdsStr
             .split(',')

@@ -1,45 +1,54 @@
 import request from 'supertest';
 
 import { handlers as app } from './app-secrets';
-import { secretsService } from './services/secrets-service';
+import { SecretName, secretsService } from './services/secrets-service';
+
 describe('secretsService', () => {
   const testSecretName = 'testSecret';
   const testSecretValue = 'testValue';
 
-  it('should set a secret', () => {
-    const result = secretsService.set(testSecretName, testSecretValue);
+  it('should set a secret', async () => {
+    const result = await secretsService.set(testSecretName, testSecretValue);
     expect(result).toBeDefined();
     expect(result.changes).toBe(1);
   });
 
-  it('should get a secret', () => {
-    const result = secretsService.get(testSecretName);
+  it('should get a secret', async () => {
+    const result = await secretsService.get(testSecretName);
     expect(result).toBeDefined();
     expect(result).toBe(testSecretValue);
   });
 
-  it('should check if a secret exists', () => {
-    const exists = secretsService.exists(testSecretName);
+  it('should check if a secret exists', async () => {
+    const exists = await secretsService.exists(testSecretName);
     expect(exists).toBe(true);
 
-    const nonExistent = secretsService.exists('nonExistentSecret');
+    const nonExistent = await secretsService.exists('nonExistentSecret');
     expect(nonExistent).toBe(false);
   });
 
-  it('should update a secret', () => {
+  it('should update a secret', async () => {
     const newValue = 'newValue';
-    const setResult = secretsService.set(testSecretName, newValue);
+    const setResult = await secretsService.set(testSecretName, newValue);
     expect(setResult).toBeDefined();
     expect(setResult.changes).toBe(1);
 
-    const getResult = secretsService.get(testSecretName);
+    const getResult = await secretsService.get(testSecretName);
     expect(getResult).toBeDefined();
     expect(getResult).toBe(newValue);
   });
 
+  it('should encrypt and decrypt AI keys', async () => {
+    const aiKey = 'sk-test-123';
+    await secretsService.set(SecretName.ai_gemini_api_key, aiKey);
+
+    const retrievedKey = await secretsService.get(SecretName.ai_gemini_api_key);
+    expect(retrievedKey).toBe(aiKey);
+  });
+
   describe('secrets api', () => {
     it('returns 401 if the user is not authenticated', async () => {
-      secretsService.set(testSecretName, testSecretValue);
+      await secretsService.set(testSecretName, testSecretValue);
       const res = await request(app).get(`/${testSecretName}`);
 
       expect(res.statusCode).toEqual(401);
@@ -59,7 +68,7 @@ describe('secretsService', () => {
     });
 
     it('returns 204 if secret exists', async () => {
-      secretsService.set(testSecretName, testSecretValue);
+      await secretsService.set(testSecretName, testSecretValue);
       const res = await request(app)
         .get(`/${testSecretName}`)
         .set('x-actual-token', 'valid-token');
@@ -68,7 +77,7 @@ describe('secretsService', () => {
     });
 
     it('returns 200 if secret was set', async () => {
-      secretsService.set(testSecretName, testSecretValue);
+      await secretsService.set(testSecretName, testSecretValue);
       const res = await request(app)
         .post(`/`)
         .set('x-actual-token', 'valid-token')

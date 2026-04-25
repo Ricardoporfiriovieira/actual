@@ -53,7 +53,7 @@ app.post('/status', async (req, res) => {
   res.send({
     status: 'ok',
     data: {
-      configured: goCardlessService.isConfigured(),
+      configured: await goCardlessService.isConfigured(),
     },
   });
 });
