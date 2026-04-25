@@ -288,6 +288,13 @@ const configSchema = convict({
       env: 'ACTUAL_GITHUB_TOKEN',
     },
   },
+  serverMasterKey: {
+    doc: 'Master key for server-side encryption of sensitive data (e.g. AI API keys).',
+    format: String,
+    default: 'secret-master-key',
+    env: 'ACTUAL_SERVER_MASTER_KEY',
+    sensitive: true,
+  },
   corsProxy: {
     doc: 'CORS proxy configuration for frontend plugins.',
 
