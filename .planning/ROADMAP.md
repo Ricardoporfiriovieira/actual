@@ -66,7 +66,13 @@
 2. API keys for LLMs are stored encrypted at rest and never exposed to the frontend.
 3. User must explicitly grant permission via an opt-in flow before financial data is shared with the LLM.
 4. The Tool Definition Layer successfully abstracts `loot-core` APIs for secure agent access.
-   **Plans**: TBD
+   **Plans**:
+
+- [ ] 04-01-PLAN.md — Secure Key Storage Foundation
+- [ ] 04-02-PLAN.md — AI Worker Isolation
+- [ ] 04-03-PLAN.md — Semantic Tool Definition
+- [ ] 04-04-PLAN.md — LangChain Agent Core
+- [ ] 04-05-PLAN.md — AI API & User Controls
 
 ### Phase 5: Insights & Automation Capabilities
 
@@ -102,6 +108,6 @@
 | 1. Diagnostics & Root Cause | 2/2            | Complete    | 2026-04-24 |
 | 2. Stable ID Implementation | 0/2            | In Progress | -          |
 | 3. Robust Reconciliation    | 0/1            | Not started | -          |
-| 4. AI Backend Foundation    | 0/0            | Not started | -          |
+| 4. AI Backend Foundation    | 0/5            | Not started | -          |
 | 5. Insights & Automation    | 0/0            | Not started | -          |
 | 6. UI Integration & Safety  | 0/0            | Not started | -          |
