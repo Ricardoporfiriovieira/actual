@@ -5,6 +5,9 @@ import type { CategoryEntity } from '@actual-app/core/types/models/category';
 import type { TransactionEntity } from '@actual-app/core/types/models/transaction';
 import createDebug from 'debug';
 
+import { createAgent } from './agent.js';
+import { store } from './tools/index.js';
+
 const debug = createDebug('actual:ai-worker');
 
 export type BudgetPayload = {
@@ -41,6 +44,22 @@ const init = (workerData ?? {}) as Partial<WorkerInitData>;
 
 let loadedBudgetId: string | null = null;
 
+// Mock context for the agent
+const context = {
+  send: async (_name: string, _args?: unknown) => {
+    // In a real implementation, this would communicate back to the main thread
+    // to execute actual loot-core handlers.
+    debug('context.send called');
+    return [];
+  },
+};
+
+const agent = createAgent(
+  context,
+  init.aiKeys?.gemini ?? '',
+  init.aiKeys?.claude ?? '',
+);
+
 function send(message: WorkerResponse): void {
   port.postMessage(message);
 }
@@ -49,28 +68,21 @@ port.on('message', async (message: WorkerMessage) => {
   try {
     switch (message.type) {
       case 'LOAD_BUDGET': {
-        // Placeholder: a future plan in this phase will wire this to a
-        // real loot-core handler. For now the worker just records which
-        // budget it has been bound to so the manager can verify isolation.
         debug('worker loading budget %s', message.budgetId);
         loadedBudgetId = message.budgetId;
+        store.set('budget', message.data);
         send({ type: 'BUDGET_LOADED', budgetId: message.budgetId });
         break;
       }
 
       case 'QUERY_AGENT': {
-        // Placeholder: plan 04-04 will replace this with the LangChain
-        // agent invocation. Today it just echoes back enough context for
-        // the manager's tests to assert end-to-end message flow.
         if (!loadedBudgetId) {
           throw new Error('Cannot run QUERY_AGENT before LOAD_BUDGET');
         }
+        const result = await agent.processQuery(message.query);
         send({
           type: 'QUERY_RESULT',
-          result: {
-            budgetId: loadedBudgetId,
-            echo: message.query,
-          },
+          result,
         });
         break;
       }
