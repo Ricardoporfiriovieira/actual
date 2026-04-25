@@ -68,8 +68,8 @@
 4. The Tool Definition Layer successfully abstracts `loot-core` APIs for secure agent access.
    **Plans**:
 
-- [ ] 04-01-PLAN.md — Secure Key Storage Foundation
-- [ ] 04-02-PLAN.md — AI Worker Isolation
+- [x] 04-01-PLAN.md — Secure Key Storage Foundation
+- [x] 04-02-PLAN.md — AI Worker Isolation
 - [ ] 04-03-PLAN.md — Semantic Tool Definition
 - [ ] 04-04-PLAN.md — LangChain Agent Core
 - [ ] 04-05-PLAN.md — AI API & User Controls
