@@ -1,52 +1,78 @@
-# Requirements: v1.1 AI Agent Integration
+# Requirements: v1.2 AI Chat — Working End-to-End
 
-## Architecture & Framework (ARCH)
+**Defined:** 2026-04-25
+**Core Value:** Continuous improvement of Actual Budget through targeted features and integrations.
 
-- [ ] **ARCH-01**: Agent logic implemented as a backend service integrated with `sync-server`.
-- [ ] **ARCH-02**: Orchestration layer implemented using LangChain.
-- [ ] **ARCH-03**: System supports multiple LLM providers (Google Gemini, Anthropic Claude) with fallback/switching.
+## v1.2 Requirements
 
-## Tooling & Capabilities (TOOL)
+### Worker Initialization (WORKER)
 
-- [ ] **TOOL-01**: Tool Definition Layer sits between the agent and `loot-core` APIs.
-- [ ] **TOOL-02**: Agent outputs structured JSON matching the Actual Budget report schema exclusively (no HTML/React).
-- [ ] **TOOL-03**: Agent can create dashboards automatically based on financial data.
-- [ ] **TOOL-04**: Agent can generate customized reports based on user queries.
-- [ ] **TOOL-05**: Agent can classify transactions and suggest/create automation rules.
-- [ ] **TOOL-06**: Agent can trigger account synchronization.
+- [ ] **WORKER-01**: `AIWorkerManager` completes `LOAD_BUDGET` sequence before processing any `QUERY_AGENT` call
+- [ ] **WORKER-02**: Worker surfaces a clear error to the caller when budget loading fails (no silent hang)
 
-## Security & Privacy (SEC)
+### Chat Flow (CHAT)
 
-- [ ] **SEC-01**: User API keys are stored in the backend and encrypted at rest (e.g., AES).
-- [ ] **SEC-02**: Explicit user opt-in required before sending financial data to LLMs.
-- [ ] **SEC-03**: Users can configure privacy controls (e.g., exclude transaction descriptions).
+- [ ] **CHAT-01**: User sends a message in `AgentSidebar` and receives an agent response rendered in the UI
+- [ ] **CHAT-02**: `AgentSidebar` includes the current budget ID in each `/ai/query` request
+- [ ] **CHAT-03**: Conversation history is visible in the sidebar across page navigations
 
-## UI/UX Integration (UI)
+### Budget Data Access (DATA)
 
-- [ ] **UI-01**: Global Agent Sidebar for persistent, context-aware interaction.
-- [ ] **UI-02**: Natural language input integrated into the global Search bar.
-- [ ] **UI-03**: Embedded AI actions available contextually (e.g., "Generate Insights", "Auto-classify").
-- [ ] **UI-04**: 3-Level Execution Model: L1 (Suggestions), L2 (Quick Confirmation), L3 (Strict Confirmation with preview for destructive actions).
-- [ ] **UI-05**: User configuration panel for AI settings and automations.
+- [ ] **DATA-01**: Agent tools can retrieve transactions from the currently loaded budget
+- [ ] **DATA-02**: Agent tools can retrieve account balances and metadata from the loaded budget
+
+### Onboarding (ONBOARD)
+
+- [ ] **ONBOARD-01**: User completes `AIOnboarding` opt-in flow and chat UI becomes accessible
+- [ ] **ONBOARD-02**: Users who have not opted in see the onboarding prompt when opening the sidebar
+
+## Future Requirements
+
+### Insights & Automation
+
+- **TOOL-02**: Agent outputs structured JSON matching the Actual Budget report schema
+- **TOOL-03**: Agent can create dashboards automatically based on financial data
+- **TOOL-04**: Agent can generate customized reports based on user queries
+- **TOOL-05**: Agent can classify transactions and suggest automation rules
+- **TOOL-06**: Agent can trigger account synchronization
+
+### UI Extensions
+
+- **UI-02**: Natural language input integrated into the global Search bar
+- **UI-03**: Embedded AI actions available contextually (e.g., "Generate Insights", "Auto-classify")
+- **UI-04**: 3-Level Execution Model (L1 Suggestions, L2 Quick Confirm, L3 Strict Confirm)
+- **UI-05**: User configuration panel for AI settings and automations
+
+## Out of Scope
+
+| Feature                                        | Reason                                                 |
+| ---------------------------------------------- | ------------------------------------------------------ |
+| Direct frontend LLM calls                      | Security risk — API keys must stay in backend          |
+| Unstructured UI generation (HTML/React output) | Deterministic rendering requires JSON only             |
+| Streaming responses                            | Adds complexity; batched responses sufficient for v1.2 |
+| Multi-budget context switching in one session  | Single active budget per session is sufficient         |
 
 ## Traceability
 
-| Requirement | Phase   | Status  |
-| ----------- | ------- | ------- |
-| ARCH-01     | Phase 4 | Pending |
-| ARCH-02     | Phase 4 | Pending |
-| ARCH-03     | Phase 4 | Pending |
-| TOOL-01     | Phase 4 | Pending |
-| TOOL-02     | Phase 5 | Pending |
-| TOOL-03     | Phase 5 | Pending |
-| TOOL-04     | Phase 5 | Pending |
-| TOOL-05     | Phase 5 | Pending |
-| TOOL-06     | Phase 5 | Pending |
-| SEC-01      | Phase 4 | Pending |
-| SEC-02      | Phase 4 | Pending |
-| SEC-03      | Phase 6 | Pending |
-| UI-01       | Phase 6 | Pending |
-| UI-02       | Phase 6 | Pending |
-| UI-03       | Phase 6 | Pending |
-| UI-04       | Phase 6 | Pending |
-| UI-05       | Phase 6 | Pending |
+| Requirement | Phase | Status  |
+| ----------- | ----- | ------- |
+| WORKER-01   | TBD   | Pending |
+| WORKER-02   | TBD   | Pending |
+| CHAT-01     | TBD   | Pending |
+| CHAT-02     | TBD   | Pending |
+| CHAT-03     | TBD   | Pending |
+| DATA-01     | TBD   | Pending |
+| DATA-02     | TBD   | Pending |
+| ONBOARD-01  | TBD   | Pending |
+| ONBOARD-02  | TBD   | Pending |
+
+**Coverage:**
+
+- v1.2 requirements: 9 total
+- Mapped to phases: 0 (roadmap pending)
+- Unmapped: 9 ⚠️
+
+---
+
+_Requirements defined: 2026-04-25_
+_Last updated: 2026-04-25 after initial definition_
