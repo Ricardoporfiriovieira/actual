@@ -1,41 +1,52 @@
-# Requirements: Pluggy.ai Deduplication
+# Requirements: v1.1 AI Agent Integration
 
-## v1 Requirements
+## Architecture & Framework (ARCH)
 
-### Identity Resolution (ID)
-- [ ] **ID-01**: **Stable ID Resolver**: Implement logic to prioritize `providerId`, `paymentData.endToEndId` (Pix), and NSU over the generic Pluggy UUID. (Phase 2)
-- [ ] **ID-02**: **Metadata Normalization**: Clean and normalize Brazilian payee names and financial metadata before generating fallback composite IDs. (Phase 2)
-- [ ] **ID-03**: **Hardened `imported_id`**: Ensure the derived stable ID is stored in the `imported_id` field to prevent duplication across sync cycles. (Phase 2)
+- [ ] **ARCH-01**: Agent logic implemented as a backend service integrated with `sync-server`.
+- [ ] **ARCH-02**: Orchestration layer implemented using LangChain.
+- [ ] **ARCH-03**: System supports multiple LLM providers (Google Gemini, Anthropic Claude) with fallback/switching.
 
-### Reconciliation (REC)
-- [ ] **REC-01**: **Zero-Duplicate Re-sync**: Re-syncing any date range (up to 90 days) must produce zero new duplicates for previously imported transactions. (Phase 3)
-- [ ] **REC-02**: **Pending → Cleared Upsert**: Detect when a "Pending" transaction transitions to "Cleared" and update the existing record instead of creating a duplicate. (Phase 3)
-- [ ] **REC-03**: **Date Shift Resilience**: Adjust reconciliation to handle ±3 day settlement windows common in Brazilian banking. (Phase 3)
+## Tooling & Capabilities (TOOL)
 
-### Diagnostics (DIAG)
-- [x] **DIAG-01**: **Sync Instrumentation**: Log raw provider IDs vs. derived internal IDs to diagnose root causes of any remaining duplicates. (Phase 1)
-- [x] **DIAG-02**: **Deduplication Trace**: Provide a way to trace deduplication decisions (e.g., "Matched via Pix ID", "Matched via fuzzy") in logs. (Phase 1)
+- [ ] **TOOL-01**: Tool Definition Layer sits between the agent and `loot-core` APIs.
+- [ ] **TOOL-02**: Agent outputs structured JSON matching the Actual Budget report schema exclusively (no HTML/React).
+- [ ] **TOOL-03**: Agent can create dashboards automatically based on financial data.
+- [ ] **TOOL-04**: Agent can generate customized reports based on user queries.
+- [ ] **TOOL-05**: Agent can classify transactions and suggest/create automation rules.
+- [ ] **TOOL-06**: Agent can trigger account synchronization.
+
+## Security & Privacy (SEC)
+
+- [ ] **SEC-01**: User API keys are stored in the backend and encrypted at rest (e.g., AES).
+- [ ] **SEC-02**: Explicit user opt-in required before sending financial data to LLMs.
+- [ ] **SEC-03**: Users can configure privacy controls (e.g., exclude transaction descriptions).
+
+## UI/UX Integration (UI)
+
+- [ ] **UI-01**: Global Agent Sidebar for persistent, context-aware interaction.
+- [ ] **UI-02**: Natural language input integrated into the global Search bar.
+- [ ] **UI-03**: Embedded AI actions available contextually (e.g., "Generate Insights", "Auto-classify").
+- [ ] **UI-04**: 3-Level Execution Model: L1 (Suggestions), L2 (Quick Confirmation), L3 (Strict Confirmation with preview for destructive actions).
+- [ ] **UI-05**: User configuration panel for AI settings and automations.
 
 ## Traceability
 
-| Requirement | Phase | Status |
-|-------------|-------|--------|
-| ID-01 | Phase 2 | Pending |
-| ID-02 | Phase 2 | Pending |
-| ID-03 | Phase 2 | Pending |
-| REC-01 | Phase 3 | Pending |
-| REC-02 | Phase 3 | Pending |
-| REC-03 | Phase 3 | Pending |
-| DIAG-01 | Phase 1 | Complete |
-| DIAG-02 | Phase 1 | Complete |
-
-## v2 / Deferred
-- [ ] **AUTO-SYNC**: Automatic background sync scheduling.
-- [ ] **UI-REVIEW**: Visual indicator of deduplication status in the UI.
-
-## Out of Scope
-- **PROVIDER-EXPANSION**: Changes to GoCardless or SimpleFin integrations.
-- **UI-REDESIGN**: Major changes to the sync modal or account views.
-
----
-*Last updated: 2026-04-24*
+| Requirement | Phase   | Status  |
+| ----------- | ------- | ------- |
+| ARCH-01     | Phase 4 | Pending |
+| ARCH-02     | Phase 4 | Pending |
+| ARCH-03     | Phase 4 | Pending |
+| TOOL-01     | Phase 4 | Pending |
+| TOOL-02     | Phase 5 | Pending |
+| TOOL-03     | Phase 5 | Pending |
+| TOOL-04     | Phase 5 | Pending |
+| TOOL-05     | Phase 5 | Pending |
+| TOOL-06     | Phase 5 | Pending |
+| SEC-01      | Phase 4 | Pending |
+| SEC-02      | Phase 4 | Pending |
+| SEC-03      | Phase 6 | Pending |
+| UI-01       | Phase 6 | Pending |
+| UI-02       | Phase 6 | Pending |
+| UI-03       | Phase 6 | Pending |
+| UI-04       | Phase 6 | Pending |
+| UI-05       | Phase 6 | Pending |
