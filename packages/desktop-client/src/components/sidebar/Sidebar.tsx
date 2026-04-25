@@ -20,6 +20,7 @@ import { replaceModal } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
 
 import { Accounts } from './Accounts';
+import { AgentSidebar } from './AgentSidebar';
 import { BudgetName } from './BudgetName';
 import { PrimaryButtons } from './PrimaryButtons';
 import { SecondaryButtons } from './SecondaryButtons';
@@ -35,6 +36,7 @@ export function Sidebar() {
   const { width } = useResponsive();
   const [isFloating = false, setFloatingSidebarPref] =
     useGlobalPref('floatingSidebar');
+  const [isAiSidebarVisible, setAiSidebarVisible] = useState(false);
 
   const [sidebarWidthLocalPref, setSidebarWidthLocalPref] =
     useLocalPref('sidebarWidth');
@@ -129,6 +131,11 @@ export function Sidebar() {
             <SecondaryButtons
               buttons={[
                 {
+                  title: t('AI Agent'),
+                  Icon: SvgAdd,
+                  onClick: () => setAiSidebarVisible(!isAiSidebarVisible),
+                },
+                {
                   title: t('Add account'),
                   Icon: SvgAdd,
                   onClick: onAddAccount,
@@ -138,6 +145,10 @@ export function Sidebar() {
           </View>
         </View>
       </Resizable>
+      <AgentSidebar
+        isVisible={isAiSidebarVisible}
+        onToggle={() => setAiSidebarVisible(!isAiSidebarVisible)}
+      />
     </ErrorBoundary>
   );
 }
