@@ -54,25 +54,25 @@
 
 ## Traceability
 
-| Requirement | Phase | Status  |
-| ----------- | ----- | ------- |
-| WORKER-01   | TBD   | Pending |
-| WORKER-02   | TBD   | Pending |
-| CHAT-01     | TBD   | Pending |
-| CHAT-02     | TBD   | Pending |
-| CHAT-03     | TBD   | Pending |
-| DATA-01     | TBD   | Pending |
-| DATA-02     | TBD   | Pending |
-| ONBOARD-01  | TBD   | Pending |
-| ONBOARD-02  | TBD   | Pending |
+| Requirement | Phase   | Status  |
+| ----------- | ------- | ------- |
+| WORKER-01   | Phase 7 | Pending |
+| WORKER-02   | Phase 7 | Pending |
+| DATA-01     | Phase 7 | Pending |
+| DATA-02     | Phase 7 | Pending |
+| ONBOARD-01  | Phase 8 | Pending |
+| ONBOARD-02  | Phase 8 | Pending |
+| CHAT-01     | Phase 9 | Pending |
+| CHAT-02     | Phase 9 | Pending |
+| CHAT-03     | Phase 9 | Pending |
 
 **Coverage:**
 
 - v1.2 requirements: 9 total
-- Mapped to phases: 0 (roadmap pending)
-- Unmapped: 9 ⚠️
+- Mapped to phases: 9
+- Unmapped: 0
 
 ---
 
 _Requirements defined: 2026-04-25_
-_Last updated: 2026-04-25 after initial definition_
+_Last updated: 2026-04-25 — v1.2 roadmap created, all requirements mapped_
