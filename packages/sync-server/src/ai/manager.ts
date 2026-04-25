@@ -6,7 +6,12 @@ import createDebug from 'debug';
 
 import { SecretName, secretsService } from '#services/secrets-service';
 
-import type { WorkerInitData, WorkerMessage, WorkerResponse } from './worker';
+import type {
+  BudgetPayload,
+  WorkerInitData,
+  WorkerMessage,
+  WorkerResponse,
+} from './worker';
 
 const debug = createDebug('actual:ai-manager');
 
@@ -24,6 +29,7 @@ export type RunQueryOptions = {
    * the manager actually exercises.
    */
   workerFactory?: WorkerFactory;
+  budgetData?: BudgetPayload;
 };
 
 export type WorkerFactory = (
@@ -65,6 +71,11 @@ export class AIWorkerManager {
   ): Promise<unknown> {
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const factory = options.workerFactory ?? defaultWorkerFactory;
+    const budgetData = options.budgetData ?? {
+      transactions: [],
+      accounts: [],
+      categories: [],
+    };
     const aiKeys = await this.loadKeys();
 
     const initData: WorkerInitData = { userId, budgetId, aiKeys };
@@ -77,7 +88,13 @@ export class AIWorkerManager {
 
     debug('spawned ai worker for user=%s budget=%s', userId, budgetId);
 
-    return await this.runWithTimeout(worker, budgetId, query, timeoutMs);
+    return await this.runWithTimeout(
+      worker,
+      budgetId,
+      query,
+      timeoutMs,
+      budgetData,
+    );
   }
 
   private async loadKeys(): Promise<WorkerInitData['aiKeys']> {
@@ -96,6 +113,7 @@ export class AIWorkerManager {
     budgetId: string,
     query: string,
     timeoutMs: number,
+    budgetData: BudgetPayload,
   ): Promise<unknown> {
     return await new Promise((resolve, reject) => {
       let settled = false;
@@ -128,7 +146,11 @@ export class AIWorkerManager {
         switch (message.type) {
           case 'READY': {
             ready = true;
-            worker.postMessage({ type: 'LOAD_BUDGET', budgetId });
+            worker.postMessage({
+              type: 'LOAD_BUDGET',
+              budgetId,
+              data: budgetData,
+            });
             return;
           }
           case 'BUDGET_LOADED': {

@@ -1,8 +1,17 @@
 import { parentPort, workerData } from 'node:worker_threads';
 
+import type { AccountEntity } from '@actual-app/core/types/models/account';
+import type { CategoryEntity } from '@actual-app/core/types/models/category';
+import type { TransactionEntity } from '@actual-app/core/types/models/transaction';
 import createDebug from 'debug';
 
 const debug = createDebug('actual:ai-worker');
+
+export type BudgetPayload = {
+  transactions: TransactionEntity[];
+  accounts: AccountEntity[];
+  categories: CategoryEntity[];
+};
 
 export type WorkerInitData = {
   budgetId: string;
@@ -14,7 +23,7 @@ export type WorkerInitData = {
 };
 
 export type WorkerMessage =
-  | { type: 'LOAD_BUDGET'; budgetId: string }
+  | { type: 'LOAD_BUDGET'; budgetId: string; data: BudgetPayload }
   | { type: 'QUERY_AGENT'; query: string };
 
 export type WorkerResponse =
