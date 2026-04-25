@@ -37,5 +37,6 @@
 
 ## Session Continuity
 
-**Last Action:** v1.2 roadmap finalized. Phases 7–9 defined with full requirement coverage.
+**Last Action:** Phase 7 context gathered. Key decision: frontend fetches budget data via send() and ships it in the /ai/query body — server never opens the budget file (E2EE solved).
+**Resume File:** `.planning/phases/07-worker-fix-budget-data-tools/07-CONTEXT.md`
 **Next Step:** `/gsd-plan-phase 7` — plan Worker Fix & Budget Data Tools.
