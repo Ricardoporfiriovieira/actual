@@ -34,10 +34,13 @@ app.post(
   '/accounts',
   handleError(async (req, res) => {
     try {
-      const itemIds = secretsService
-        .get(SecretName.pluggyai_itemIds)
-        .split(',')
-        .map(item => item.trim());
+      const itemIdsStr = secretsService.get(SecretName.pluggyai_itemIds);
+      const itemIds = itemIdsStr
+        ? itemIdsStr
+            .split(',')
+            .map(item => item.trim())
+            .filter(Boolean)
+        : [];
 
       let accounts = [];
 
