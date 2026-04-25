@@ -66,13 +66,13 @@
     }
   },
   "scripts": {
-    "start": "yarn build && node build/app",
-    "start-monitor": "nodemon --exec 'yarn build && node build/app' --ignore './build/**/*' --ext 'ts,js' build/app",
+    "start": "yarn build && node --conditions=api build/app",
+    "start-monitor": "nodemon --exec 'yarn build && node --conditions=api build/app' --ignore './build/**/*' --ext 'ts,js' build/app",
     "build": "tsgo -b && yarn add-import-extensions && yarn copy-static-assets",
     "typecheck": "tsgo -b && tsc-strict",
     "add-import-extensions": "node bin/add-import-extensions.mjs",
     "copy-static-assets": "rm -rf build/src/sql && cp -r src/sql build/src/sql",
-    "test": "NODE_ENV=test NODE_OPTIONS='--experimental-vm-modules --import ./register-loader.mjs --trace-warnings' vitest --run",
+    "test": "NODE_ENV=test NODE_OPTIONS='--experimental-vm-modules --import ./register-loader.mjs --trace-warnings --conditions=api' vitest --run",
     "db:migrate": "yarn build && cross-env NODE_ENV=development node build/src/scripts/run-migrations.js up",
     "db:downgrade": "yarn build && cross-env NODE_ENV=development node build/src/scripts/run-migrations.js down",
     "db:test-migrate": "yarn build && cross-env NODE_ENV=test node build/src/scripts/run-migrations.js up",
@@ -82,9 +82,11 @@
     "health-check": "yarn build && node build/src/scripts/health-check.js"
   },
   "dependencies": {
+    "@actual-app/core": "workspace:*",
     "@actual-app/crdt": "workspace:*",
     "@actual-app/web": "workspace:*",
     "@langchain/anthropic": "^0.3.0",
+    "@langchain/core": "^0.3.0",
     "@langchain/google-genai": "^0.1.0",
     "argon2": "^0.40.1",
     "bcrypt": "^6.0.0",
@@ -101,7 +103,7 @@
     "migrate": "^2.1.0",
     "openid-client": "^5.7.1",
     "pluggy-sdk": "^0.83.0",
-    "redactum": "^1.0.0",
+    "redactum": "^1.1.0",
     "winston": "^3.19.0",
     "zod": "^3.23.0"
   },
