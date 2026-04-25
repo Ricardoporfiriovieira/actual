@@ -8,7 +8,7 @@ import { css } from '@emotion/css';
 type AgentSidebarProps = {
   isVisible: boolean;
   onToggle: () => void;
-}
+};
 
 export function AgentSidebar({
   isVisible,
@@ -22,7 +22,7 @@ export function AgentSidebar({
     <View
       className={css({
         width: '250px',
-        borderLeft: `1px solid ${theme.sidebarBorder}`,
+        borderLeft: `1px solid ${theme.sidebarItemText}33`,
         backgroundColor: theme.sidebarBackground,
         padding: '10px',
         color: theme.sidebarItemText,
