@@ -8,8 +8,8 @@
 ## Current Position
 
 **Phase:** Phase 4: AI Backend Foundation
-**Plan:** 04-03 (next, blocked) — 04-01 and 04-02 complete
-**Status:** Paused mid-phase — re-discussing the loot-core ↔ sync-server data-access boundary before Wave 3
+**Plan:** 04-03 (next) — 04-01 and 04-02 complete
+**Status:** Context gathered — decision made to bundle @actual-app/core for sync-server data access. Ready to resume Phase 4 planning/execution.
 
 [||||░░░░░░░░░░░░░░░░░░] 20% (Milestone v1.1)
 
@@ -35,5 +35,5 @@
 
 ## Session Continuity
 
-**Last Action:** Plan 04-02 complete — AI worker thread isolation (worker.ts + manager.ts + tests).
-**Next Step:** `/gsd-discuss-phase 04 --all` — sync-server has no loot-core dependency today; Plan 04-03's `key_link` to `loot-core/src/server/accounts/sync.ts` (and the worker's stubbed LOAD_BUDGET) need an explicit architectural choice before any tool-layer code lands. Candidates surfaced: (a) bundle `@actual-app/core` into sync-server with platform polyfills, (b) per-budget loot-core IPC subprocess, (c) direct SQLite reads against the budget file. Resume `/gsd-execute-phase 04 --wave 3` once 04-03 is replanned.
+**Last Action:** Phase 04 context gathered — architectural decision: bundle @actual-app/core into sync-server.
+**Next Step:** `/gsd-plan-phase 04 --gaps` to re-align Plan 04-03 and 04-04 with the new data-access decision.
