@@ -6,6 +6,7 @@
 - ✅ **v1.1 AI Backend Foundation** — Phases 4-5 (shipped)
 - ✅ **v1.2 AI Chat Working End-to-End** — Phases 6-7 (shipped)
 - 🚧 **v1.3 AI Chat Polish** — Phases 10-11 (in progress)
+- 🚧 **v1.4 Agent Write-Back & Categorization** — Phases 12-15 (in progress)
 
 ## Phases
 
@@ -22,6 +23,15 @@ Previous milestone phases (1-7) completed. See milestone archive for details.
 
 - [ ] **Phase 10: Language & Localization** — Agent responds in PT-BR; all sidebar labels translated
 - [ ] **Phase 11: Chat UI Polish** — Markdown rendering, Brazilian monetary formatting, visual message layout, loading indicator
+
+### 🚧 v1.4 Agent Write-Back & Categorization
+
+**Milestone Goal:** Evolve the AI agent from read-only to read-write — it can categorize transactions and create automatic categorization rules inside Actual Budget.
+
+- [ ] **Phase 12: Cleanup & Types Foundation** — Remove duplicate tool; define PendingAction types and ActionCollector shared infrastructure
+- [ ] **Phase 13: Backend PendingActions Plumbing** — Thread pendingActions from agent processQuery() through worker → manager → HTTP response
+- [ ] **Phase 14: Frontend Safety Gates & Execution** — UUID validation, confirmation modal, isApplying state, and loot-core write-back execution
+- [ ] **Phase 15: Write-Back Tools & System Prompt** — Fix uncategorized filter, new categorization tools, system prompt categorization workflow
 
 ## Phase Details
 
@@ -55,12 +65,72 @@ Plans:
 2. Monetary values in agent responses display as R$ 1.234,56 (dot as thousands separator, comma as decimal)
 3. User messages and agent messages are visually distinct — different alignment, color, or style makes the conversation scannable at a glance
 4. A loading indicator appears in the sidebar immediately after submitting a query and disappears when the agent reply arrives
-   **Plans**: TBD
-   **UI hint**: yes
+
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 12: Cleanup & Types Foundation
+
+**Goal**: Shared write-back infrastructure exists — duplicate tool removed, PendingAction discriminated union typed, ActionCollector class created and ready to be wired into the query path
+**Depends on**: Phase 7 (v1.2 — working end-to-end AI chat)
+**Requirements**: TOOL-02, INFRA-01, INFRA-02
+**Success Criteria** (what must be TRUE):
+
+1. `categorize_transactions_auto` no longer exists in `tools/index.ts` and is not registered in `agent.ts` — the agent tool list has no duplicate write tool
+2. `packages/loot-core/src/types/ai-actions.ts` exists and exports `PendingAction` (discriminated union with `categorize_transaction` and `create_rule` variants) and `AgentQueryResult` types; TypeScript compilation passes with no new errors
+3. `packages/sync-server/src/ai/action-collector.ts` exists and exports an `ActionCollector` class with an `add(action: PendingAction)` method and a `getAll()` method; unit tests cover basic add/getAll behavior
+
+**Plans**: TBD
+
+### Phase 13: Backend PendingActions Plumbing
+
+**Goal**: The full backend data path is wired — agent `processQuery()` accepts a collector and returns `AgentQueryResult`, and `pendingActions` reach the HTTP response body
+**Depends on**: Phase 12
+**Requirements**: INFRA-03, INFRA-04
+**Success Criteria** (what must be TRUE):
+
+1. Agent's `processQuery()` function signature accepts an `ActionCollector` parameter and returns `AgentQueryResult { response: string, pendingActions: PendingAction[] }` — TypeScript types enforce the contract
+2. Worker `QUERY_AGENT` handler instantiates a fresh `ActionCollector` per query, passes it to `processQuery()`, and the returned `pendingActions` are included in the message sent back to the manager
+3. `POST /ai/query` HTTP response body contains a `pendingActions` array field — an empty array `[]` is returned when no write-back actions were queued, verifiable with a direct API call
+
+**Plans**: TBD
+
+### Phase 14: Frontend Safety Gates & Execution
+
+**Goal**: The frontend can safely execute write-back actions — UUID validation rejects hallucinated IDs, user must confirm before any mutation reaches loot-core, and the UI is locked during the write-back phase with a data re-fetch afterward
+**Depends on**: Phase 13
+**Requirements**: SAFE-01, SAFE-02, SAFE-03, INFRA-05
+**Success Criteria** (what must be TRUE):
+
+1. When a `pendingAction` contains a `categoryId` or `transactionId` not found in `budgetData`, the action is rejected before `send()` is called and a human-readable error message surfaces in the sidebar
+2. When the agent response includes one or more `pendingActions`, a confirmation modal appears listing each proposed change (date, payee name, current category → proposed category); mutations are only applied after the user clicks confirm
+3. During write-back execution the chat input and submit button are disabled; they re-enable only after all `pendingActions` have resolved and budget data has been re-fetched
+4. Each verified `pendingAction` is executed via loot-core `send()` (`transaction-update` or `transactions-batch-update` for categorization; `rule-add` for rules) and the result is reported in the sidebar
+
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 15: Write-Back Tools & System Prompt
+
+**Goal**: The agent has correct, working write-back tools and the system prompt teaches it the full categorization workflow — list uncategorized transactions, group by payee, suggest categories, wait for confirmation, apply, offer rules
+**Depends on**: Phase 14
+**Requirements**: TOOL-01, TOOL-03, TOOL-04, PROMPT-01
+**Success Criteria** (what must be TRUE):
+
+1. `get_uncategorized_transactions` returns transactions where `category` is `null` or `undefined`; it no longer returns transactions that have a non-null category assigned
+2. `apply_category_to_transaction` tool queues a `{ type: 'categorize_transaction', transactionId, categoryId }` pendingAction after resolving payee and category names to UUIDs from in-memory budget data; calling it with an unknown payee or category name returns a structured error rather than queuing an action with a hallucinated UUID
+3. `create_categorization_rule` tool queues a `{ type: 'create_rule', rule: { stage: null, conditionsOp: 'and', conditions: [payee is <uuid>], actions: [set category <uuid>] } }` pendingAction with correctly resolved UUIDs
+4. When a user asks the agent to "categorize my transactions", the agent follows the full workflow: lists uncategorized transactions, groups them by payee, proposes a category for each group, waits for user confirmation, then applies the approved changes
+
+**Plans**: TBD
 
 ## Progress
 
-| Phase                       | Milestone | Plans Complete | Status      | Completed |
-| --------------------------- | --------- | -------------- | ----------- | --------- |
-| 10. Language & Localization | v1.3      | 0/1            | In planning | -         |
-| 11. Chat UI Polish          | v1.3      | 0/TBD          | Not started | -         |
+| Phase                                 | Milestone | Plans Complete | Status      | Completed |
+| ------------------------------------- | --------- | -------------- | ----------- | --------- |
+| 10. Language & Localization           | v1.3      | 0/1            | In planning | -         |
+| 11. Chat UI Polish                    | v1.3      | 0/TBD          | Not started | -         |
+| 12. Cleanup & Types Foundation        | v1.4      | 0/TBD          | Not started | -         |
+| 13. Backend PendingActions Plumbing   | v1.4      | 0/TBD          | Not started | -         |
+| 14. Frontend Safety Gates & Execution | v1.4      | 0/TBD          | Not started | -         |
+| 15. Write-Back Tools & System Prompt  | v1.4      | 0/TBD          | Not started | -         |

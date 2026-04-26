@@ -2,19 +2,19 @@
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-04-25)
+See: .planning/PROJECT.md (updated 2026-04-26)
 
 **Core value:** Continuous improvement of Actual Budget through targeted features and integrations.
-**Current focus:** v1.4 Agent Write-Back & Categorization — defining requirements.
+**Current focus:** v1.4 Agent Write-Back & Categorization — roadmap created, ready to plan Phase 12.
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 12 (Cleanup & Types Foundation) — Not started
 Plan: —
-Status: Defining requirements
-Last activity: 2026-04-26 — Milestone v1.4 started
+Status: Roadmap created, awaiting phase planning
+Last activity: 2026-04-26 — Milestone v1.4 roadmap created (Phases 12-15)
 
-[░░░░░░░░░░░░░░░░░░░░] 0% (Milestone v1.4 — 0 phases complete)
+[░░░░░░░░░░░░░░░░░░░░] 0% (Milestone v1.4 — 0/4 phases complete)
 
 ## Performance Metrics
 
@@ -41,19 +41,24 @@ _Updated after each plan completion_
 - **JSON-only Output:** Agent output is restricted to structured JSON for safety.
 - **Budget data delivery:** Frontend fetches budget data via `send()` and ships it in the `/ai/query` body — server never opens the budget file (E2EE preserved).
 - **In-memory budget store:** Worker holds a `BudgetPayload` snapshot in memory; tools read from it directly without calling loot-core APIs from the server.
+- **pendingActions pattern:** Server accumulates write-back actions in `ActionCollector`; returns them in HTTP response body; frontend executes via loot-core `send()`. Server never mutates budget SQLite (E2EE constraint).
+- **Safety gates before execution:** SAFE-01 (UUID validation) and SAFE-02 (confirmation modal) must be implemented before INFRA-05 (frontend execution) — Phase 14 groups all four together.
+- **Batch mutations:** Use `transactions-batch-update` for categorization to avoid partial failure; `rule-add` for single rule creation (check return value for `result.error`).
 
 ### Pending Todos
 
-- [ ] Research loot-core rule engine API (`rules-add`, `RuleEntity`) before implementing create_categorization_rule tool
-- [ ] Research correct transaction update command (`transaction-update` vs `transactions-batch-update`)
+- [ ] Plan Phase 12: Cleanup & Types Foundation (TOOL-02, INFRA-01, INFRA-02)
+- [ ] Research loot-core rule engine API (`rules-add`, `RuleEntity`) before implementing Phase 15 create_categorization_rule tool
+- [ ] Research correct transaction update command (`transaction-update` vs `transactions-batch-update`) — confirmed: use `transactions-batch-update` for batch
 - [ ] Deferred from v1.3: PT-BR locale, Markdown rendering, R$ formatter (low priority)
 
 ### Blockers/Concerns
 
-None yet.
+None.
 
 ## Session Continuity
 
 Last session: 2026-04-26
-Stopped at: Milestone v1.4 started — defining requirements.
+Stopped at: v1.4 roadmap created — 4 phases defined (12-15), 13/13 requirements mapped.
 Resume file: None
+Next action: `/gsd-plan-phase 12`

@@ -43,18 +43,18 @@
 
 ## Traceability
 
-| Requirement | Phase |
-| ----------- | ----- |
-| INFRA-01    | TBD   |
-| INFRA-02    | TBD   |
-| INFRA-03    | TBD   |
-| INFRA-04    | TBD   |
-| INFRA-05    | TBD   |
-| TOOL-01     | TBD   |
-| TOOL-02     | TBD   |
-| TOOL-03     | TBD   |
-| TOOL-04     | TBD   |
-| SAFE-01     | TBD   |
-| SAFE-02     | TBD   |
-| SAFE-03     | TBD   |
-| PROMPT-01   | TBD   |
+| Requirement | Phase    | Status  |
+| ----------- | -------- | ------- |
+| INFRA-01    | Phase 12 | Pending |
+| INFRA-02    | Phase 12 | Pending |
+| INFRA-03    | Phase 13 | Pending |
+| INFRA-04    | Phase 13 | Pending |
+| INFRA-05    | Phase 14 | Pending |
+| TOOL-01     | Phase 15 | Pending |
+| TOOL-02     | Phase 12 | Pending |
+| TOOL-03     | Phase 15 | Pending |
+| TOOL-04     | Phase 15 | Pending |
+| SAFE-01     | Phase 14 | Pending |
+| SAFE-02     | Phase 14 | Pending |
+| SAFE-03     | Phase 14 | Pending |
+| PROMPT-01   | Phase 15 | Pending |
