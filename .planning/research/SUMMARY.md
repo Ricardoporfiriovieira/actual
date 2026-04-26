@@ -1,52 +1,70 @@
-# Research Summary: Pluggy.ai Deduplication
+# Research Summary: Agent Write-Back & Categorization (v1.4)
 
-**Domain:** Financial Bank Sync (Brazil Open Finance)
-**Researched:** 2024-04-23
-**Overall confidence:** HIGH
+**Researched:** 2026-04-26
+**Overall confidence:** HIGH — all findings from direct source inspection
 
 ## Executive Summary
 
-The primary cause of transaction duplication in the Pluggy.ai integration is **identifier instability** during the lifecycle of a transaction. In the Brazilian Open Finance ecosystem, many institutions issue a temporary `transactionId` when a transaction is "Pending" (e.g., credit card authorization) and change it to a permanent one once "Cleared" (Settled).
+The AI agent currently has write-back tools (`classify_transaction`, `categorize_transactions_auto`) that silently no-op — the worker's `context.send()` stub discards all mutation calls. The `pendingActions` pattern (backend accumulates actions, returns them in response, frontend executes via loot-core `send()`) is the correct and only viable architecture: the server never has access to the budget's SQLite file (E2EE constraint).
 
-Existing logic in Actual Budget relies heavily on `imported_id` (derived from `transactionId`) as the primary deduplication key. When this ID changes, the 3-pass fuzzy matcher attempts to reconcile by amount and date, but often fails due to date shifts (1-3 days for settlement) or identical amounts occurring on the same day.
-
-To solve this, we must transition from a single-key approach to a **multi-layered fingerprinting strategy** that prioritizes stable identifiers like the Pix `endToEndId` and bank-internal NSUs (Reference Numbers).
+The loot-core rule engine is well-designed and ready to use. `rule-add` creates payee→category rules via a clean IPC call. `transaction-update` (single) and `transactions-batch-update` (batch) update categories. Both are available in-browser via `send()`.
 
 ## Key Findings
 
-**Stack:** No new infrastructure required. Better use of existing SQLite `imported_id` and `raw_synced_data` columns is sufficient.
-**Architecture:** Recommended "Stable ID Resolver" pattern to normalize Pluggy data before it hits the generic reconciliation engine.
-**Critical pitfall:** **Pix transaction collision.** Many transfers (Pix) have identical amounts and generic descriptions. Relying on fuzzy matching for these without using the `endToEndId` (NSU) will cause high error rates.
+**Stack additions needed:**
+
+- New types file: `packages/loot-core/src/types/ai-actions.ts` — `PendingAction` union, `AgentQueryResult`
+- New class: `packages/sync-server/src/ai/action-collector.ts` — per-query action accumulator
+- No new npm dependencies required
+
+**Critical APIs discovered:**
+
+- `send('transaction-update', { id, category })` — single transaction categorization
+- `send('transactions-batch-update', { updated: [...] })` — batch (prefer for >1 transaction)
+- `send('rule-add', { stage: null, conditionsOp: 'and', conditions: [...], actions: [...] })` — create rule
+  - Returns `{ id, ...rule }` on success or `{ error: {...} }` on validation failure
+- Rule `payee` condition value **must be a UUID** — names fail silently
+- `AgentSidebar.tsx` already imports `send` at line 7 — no new import needed
+
+**Feature table stakes:**
+
+- Fix `get_uncategorized_transactions` filter (null/undefined check)
+- `apply_category_to_transaction` via pendingActions
+- `create_categorization_rule` via pendingActions
+- UUID resolution before queuing any action
+- User confirmation before mutations (system prompt + frontend modal)
+
+**Watch Out For:**
+
+- **Silent no-op writes** — remove dead `context.send('transaction-update', ...)` from both write-back tools
+- **Hallucinated UUIDs** — validate categoryId and transactionId in frontend before applying
+- **Partial batch failure** — use `transactions-batch-update` for atomicity
+- **Stale data on follow-up query** — add `isApplying` state, re-fetch after mutations
+- **Duplicate tools** — delete `categorize_transactions_auto`, keep only `classify_transaction`
+- **app-ai.ts normalization bug** — current `output/text/content` chain will stringify `AgentQueryResult` if not updated; fix with `typeof raw?.response === 'string'` check first
 
 ## Implications for Roadmap
 
-Based on research, suggested phase structure:
+**Forced build order (dependency chain):**
 
-1. **Instrumentation & Diagnostics** - Essential to verify which banks change IDs and which don't.
-   - Addresses: Lack of root-cause data.
-   - Avoids: Guessing at ID stability patterns.
-
-2. **Harden ID Derivation** - Implement composite keys (Amount + Date + NSU/E2EID).
-   - Addresses: `transactionId` instability.
-   - Avoids: Duplication during Pending -> Cleared transitions.
-
-3. **Fuzzy Matcher Tuning** - Refine the 3-pass engine to be more sensitive to Brazilian payee strings.
-   - Addresses: Manual entry matching.
+1. **Clean up duplicate tool** (`categorize_transactions_auto` removal) — zero-risk
+2. **Shared types** (`ai-actions.ts`, `ActionCollector`) — foundation for everything
+3. **Backend plumbing** (tools → agent → worker → manager → app-ai) — pendingActions path
+4. **Frontend consumption** (AgentSidebar: validation + confirmation modal + `applyPendingAction`) — safety gates MUST be built before first mutation
+5. **New tools** (`get_uncategorized_transactions` fix, `create_categorization_rule`) — after plumbing is live
+6. **System prompt update** — categorization workflow instructions
 
 **Phase ordering rationale:**
-- Diagnostics must come first to prove the hypothesis of ID instability per bank.
-- ID hardening is the highest ROI fix with the lowest risk of false positives.
+
+- Safety gates (confirmation modal, UUID validation) must exist before any mutation can reach loot-core
+- The pendingActions plumbing is a prerequisite for all write-back features
+- Tool fixes are blocked on plumbing being in place
 
 ## Confidence Assessment
 
-| Area | Confidence | Notes |
-|------|------------|-------|
-| Stack | HIGH | Tech stack is stable and well-understood. |
-| Features | HIGH | Table stakes for financial apps are well-documented (YNAB/Mint). |
-| Architecture | MEDIUM | Requires careful implementation to avoid breaking other providers. |
-| Pitfalls | HIGH | Common issues in Open Finance BR are well-known in the fintech community. |
-
-## Gaps to Address
-
-- **Bank-Specific Edge Cases:** We don't yet know if Itaú vs Nubank uses different fields for the "stable" ID. Instrumentation will solve this.
-- **Payee Regex:** A library of common Brazilian bank description patterns would be beneficial but isn't strictly necessary for v1.
+| Area         | Confidence | Notes                                                              |
+| ------------ | ---------- | ------------------------------------------------------------------ |
+| Stack        | HIGH       | All APIs verified from source; no guessing                         |
+| Features     | HIGH       | Rule engine well-designed, types fully documented in source        |
+| Architecture | HIGH       | Data flow fully traced; change points identified with line numbers |
+| Pitfalls     | HIGH       | Pre-existing bugs confirmed from source code                       |

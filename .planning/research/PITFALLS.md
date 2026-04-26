@@ -1,86 +1,109 @@
-# Domain Pitfalls: Bank Sync Deduplication (Pluggy.ai & Open Finance BR)
+# Pitfalls Research: Agent Write-Back
 
-**Domain:** Fintech / Bank Sync
-**Researched:** 2024-10-24
-**Confidence:** HIGH (Based on official Pluggy docs, Open Finance BR standards, and community integration patterns)
+**Project:** v1.4 Agent Write-Back & Categorization
+**Researched:** 2026-04-26
 
-## Critical Pitfalls
+## Critical Pitfalls (must address in v1.4)
 
-### 1. Relying on Volatile `id` for Primary Key
-Pluggy generates its internal `id` by hashing transaction metadata (Date, Description, Amount). In the Open Finance BR ecosystem, banks frequently update this metadata during the "clearing" process.
+### 1. Worker context.send() silently drops all write calls (pre-existing bug)
 
-*   **What goes wrong:** A transaction is imported with ID `A`. A few days later, the bank updates the description or shifts the date by 1 day. Pluggy generates a new ID `B`.
-*   **Consequences:** Duplicate transactions in the ledger. The user sees the same purchase twice.
-*   **Warning signs:** Syncing the same date range twice results in "new" transactions that look identical to old ones but have different IDs.
-*   **Prevention:** 
-    *   **Primary:** Use `providerId` (Source Identifier) for Open Finance connectors. It is significantly more stable than Pluggy's `id`.
-    *   **Fallback:** For non-Open Finance connectors where `providerId` is null, construct a **Synthetic ID** (Composite Key) using `date + amount + descriptionRaw`.
-*   **Phase:** Phase 1 (Diagnosis) & Phase 2 (Harden `imported_id`).
+**Pitfall:** Both `classify_transaction` and `categorize_transactions_auto` in `tools/index.ts` (lines 85-89 and 131-137) call `context.send('transaction-update', ...)` and return `{ success: true }`. Worker stub (worker.ts:58-67) has no `transaction-update` case — falls through to `return [] as any`. Every write reports success but nothing is written.
 
-### 2. The "Pending to Posted" Ghost
-Transactions in Brazil often stay in `PENDING` status for 1–3 days. When they transition to `POSTED`, they are often treated as "new" records by aggregators.
-
-*   **What goes wrong:** The system imports a `PENDING` transaction. When it becomes `POSTED`, the system imports it again because the status changed (and often the ID changed with it).
-*   **Consequences:** Temporary duplicates that become "permanent" in the ledger once both are imported.
-*   **Warning signs:** Multiple transactions for the same amount/payee within a 3-day window, where one is cleared and one is not (or both are cleared but one has "PENDING" in its raw data).
-*   **Prevention:** 
-    *   Implement a **Fuzzy Match & Replace** logic for `PENDING` transactions.
-    *   If a new `POSTED` transaction matches an existing `PENDING` one (Amount exact, Date ±3 days), update the existing record instead of inserting a new one.
-*   **Phase:** Phase 2 (Harden `imported_id`) & Phase 3 (Logic Improvements).
-
-### 3. Neglecting Pix `endToEndId`
-Pix is the dominant payment method in Brazil. Every Pix transaction has a 32-character `endToEndId` which is globally unique and immutable across all banks.
-
-*   **What goes wrong:** The integration uses generic matching for Pix transactions, ignoring the `endToEndId`.
-*   **Consequences:** High risk of false positives or false negatives in deduplication, especially for frequent users of Pix who make multiple same-amount transfers.
-*   **Warning signs:** Duplicate Pix transfers in the account, even when other transaction types are correctly deduplicated.
-*   **Prevention:** 
-    *   Extract `endToEndId` from `paymentData` or `descriptionRaw`.
-    *   Prioritize `endToEndId` as the *absolute* primary key for Pix transactions. If it matches, it IS the same transaction, regardless of what other metadata says.
-*   **Phase:** Phase 2 (Harden `imported_id`).
+**Prevention:** Remove dead `context.send('transaction-update', ...)` from both tools. Replace with `context.collector?.add(...)` using the `pendingActions` pattern.
 
 ---
 
-## Moderate Pitfalls
+### 2. No validation that categoryId/transactionId exist before mutating
 
-### 4. Date Shifting (Authorization vs. Settlement)
-In Brazil (especially for Itaú and Bradesco), the `transactionDate` might reflect the purchase date when pending, but change to the settlement date (compensação) when posted.
+**Pitfall:** Hallucinated or stale UUIDs are silently written as orphaned foreign keys. SQLite foreign keys are disabled in loot-core (db/index.ts — `PRAGMA foreign_keys` commented out). No layer validates existence.
 
-*   **What goes wrong:** Exact date matching fails.
-*   **Prevention:** Use a ±3 day window for deduplication matching. Never rely on an exact date match for transactions older than 24 hours.
-*   **Phase:** Phase 3 (Logic Improvements).
-
-### 5. Description "Cleanup" Mutation
-Pluggy provides a "clean" `description` and a `descriptionRaw`. The clean description can change as Pluggy's AI improves or as the bank changes the merchant string.
-
-*   **What goes wrong:** Using the "clean" description in a hash for a Synthetic ID makes the ID unstable.
-*   **Prevention:** **Always** use `descriptionRaw` for ID construction and deduplication. It is the closest thing to the bank's original record.
-*   **Phase:** Phase 2 (Harden `imported_id`).
+**Prevention:** In the frontend `applyPendingAction()` handler, validate every `categoryId` against `budgetData.categories` and every `transactionId` against known transactions. Reject actions with unresolvable IDs and surface a human-readable error.
 
 ---
 
-## Minor Pitfalls
+### 3. Partial failure in batch with no rollback
 
-### 6. The "90-Day Loop" Performance
-The current integration defaults to a 90-day sync window.
+**Pitfall:** N individual `send('transaction-update', ...)` calls have N independent failure points. `transaction-update` has no `undoable` wrapper (unlike `rule-update`). Partial batch leaves data in inconsistent state.
 
-*   **What goes wrong:** As the ledger grows, re-processing 90 days of transactions using complex fuzzy matching becomes slow and error-prone.
-*   **Prevention:** Use the `startingBalance` and `accountBalance` to verify integrity, but limit the "Fuzzy Match" window to the last 14 days. Transactions older than 14 days are highly unlikely to change from Pending to Posted.
-*   **Phase:** Phase 3 (Logic Improvements).
+**Prevention:** Use `send('transactions-batch-update', { updated: [...] })` for all categorization actions — single `batchMessages()` call, atomic. For rule creation (single action), implement stop-on-first-error with clear failure count message.
 
 ---
 
-## Phase-Specific Warnings
+### 4. Stale BudgetPayload on next query after write
 
-| Phase Topic | Likely Pitfall | Mitigation |
-|-------------|---------------|------------|
-| **Diagnosis** | Misidentifying the root cause (assuming it's a bug in Actual when it's ID instability). | Log both `id` and `providerId` for every duplicate found. Compare them. |
-| **ID Hardening** | Constructing a Synthetic ID that is *too* specific (causing missed matches). | Exclude "Status" and "Category" from the hash. Use only Date, Amount, and `descriptionRaw`. |
-| **Testing** | Testing only with "Posted" transactions. | Must simulate a `PENDING` import followed by a `POSTED` update with a modified description. |
+**Pitfall:** `AgentSidebar.handleSend` re-enables input when the HTTP response arrives (finally block, line 145). If user submits a follow-up query while `pendingActions` are still being applied, the next request carries stale pre-mutation data.
 
-## Sources
+**Prevention:** Add `isApplying` state flag separate from `isFetching`. Disable input during both phases. After all `pendingActions` resolve, re-fetch budget data before re-enabling input.
 
-- [Pluggy.ai Transaction Documentation](https://docs.pluggy.ai/docs/transactions)
-- [Open Finance Brazil API Standards (BCB)](https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/82313333/API+-+Transactions)
-- [Actual Budget Bank Sync Logic](https://actualbudget.org/docs/transactions/duplicates)
-- [Mastercard Open Finance Brazil Implementation Guide](https://www.mastercard.com/news/latin-america/pt-br/perspectivas/pt-br/2022/open-finance-no-brasil/)
+---
+
+### 5. Duplicate write tools with different parameter names create hallucination risk
+
+**Pitfall:** `classify_transaction` (param: `suggestedCategoryId`) and `categorize_transactions_auto` (param: `categoryId`) are functionally identical duplicates. Only `classify_transaction` is in the system prompt (`prompts.ts:26`). Both registered in `agent.ts`. LLM may call the undocumented tool with wrong param name → `categoryId: undefined` silently written.
+
+**Prevention:** Delete `categorize_transactions_auto` from `tools/index.ts` and unregister from `agent.ts`. Keep only `classify_transaction`.
+
+---
+
+### 6. Agent categorizes without user confirmation
+
+**Pitfall:** No confirmation gate exists. `MAX_ITERATIONS = 5` is a LangChain loop cap, not a semantic safety boundary. Agent can silently mutate up to 4 transactions per query.
+
+**Prevention:**
+
+1. System prompt: "Before applying any mutation, list each proposed change and wait for explicit user confirmation before proceeding."
+2. Frontend modal: if `pendingActions.length > 0`, show confirmation modal with human-readable summary (date, payee name, current → proposed category). Apply only after user confirms.
+
+---
+
+## Important Pitfalls (address if time permits)
+
+### 7. Rule creation without duplicate detection
+
+**Pitfall:** `rule-add` handler does not check for existing rules with matching conditions (intentional by design per codebase comment). Duplicate rules in same stage → unpredictable behavior.
+
+**Prevention:** Before `rule-add` pendingAction, call `rules-get` and check for existing rule matching payee + category. Use `rule-update` if match exists.
+
+---
+
+### 8. rule-add returns `{ error }` as resolved value, not rejected promise
+
+**Pitfall:** `addRule` returns `{ error: { conditionErrors, actionErrors } }` on validation failure — not a thrown exception. Frontend that doesn't check `result.error` treats failure as success.
+
+**Prevention:** Any `pendingAction` handler calling `rule-add` must check return value for `result.error` and surface failures to the user.
+
+---
+
+### 9. Success message rendered before mutations complete
+
+**Pitfall:** `setMessages(...)` in `AgentSidebar.tsx` (lines 137-139) is called immediately after parsing server response, before `pendingActions` are processed. If mutations fail, user already saw a success claim.
+
+**Prevention:** Show a neutral "Applying changes..." placeholder during write-back phase. Replace with outcome message (success count, failures) after completion.
+
+---
+
+### 10. "Categoria desconhecida" label tricks LLM into recategorizing
+
+**Pitfall:** `AgentSidebar.tsx` line 88 sets `category_name: 'Categoria desconhecida'` for transactions with orphaned category IDs (`t.category` is truthy but not in categoryMap). LLM may treat these as uncategorized.
+
+**Prevention:** System prompt instruction: "Only categorize transactions where `is_uncategorized` is `true`. Never overwrite an existing category unless the user explicitly asks."
+
+---
+
+## Deferred / Acceptable Risks
+
+- **Full transactional rollback:** `transactions-batch-update` is the practical alternative; full undo-group batching is out of scope for v1.4
+- **Idempotency keys on pendingActions:** Low probability in local-first single-user architecture
+- **Multi-turn stateful confirmation:** Frontend modal achieves safety without server session state
+
+## Roadmap Implications
+
+**Forced dependency order:**
+
+1. Delete `categorize_transactions_auto` (Pitfall 5) — zero-risk refactor, do first
+2. Implement `pendingActions` return type (enables all write-back)
+3. Add frontend validation (Pitfall 2) + confirmation modal (Pitfall 6) BEFORE first pendingAction is processed
+4. Use `transactions-batch-update` as mutation primitive (Pitfall 3)
+5. Add `isApplying` state + final re-read (Pitfall 4)
+6. Remove dead `context.send()` from tools (Pitfall 1 cleanup)
+7. System prompt confirmation instruction (Pitfall 6, second part)
