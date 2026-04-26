@@ -9,10 +9,10 @@ See: .planning/PROJECT.md (updated 2026-04-26)
 
 ## Current Position
 
-Phase: 12 (Cleanup & Types Foundation) — Not started
+Phase: 12 (Cleanup & Types Foundation) — Context captured, ready to plan
 Plan: —
-Status: Roadmap created, awaiting phase planning
-Last activity: 2026-04-26 — Milestone v1.4 roadmap created (Phases 12-15)
+Status: CONTEXT.md written, awaiting phase planning
+Last activity: 2026-04-26 — Phase 12 context captured (all decisions at Claude's discretion)
 
 [░░░░░░░░░░░░░░░░░░░░] 0% (Milestone v1.4 — 0/4 phases complete)
 
@@ -47,6 +47,7 @@ _Updated after each plan completion_
 
 ### Pending Todos
 
+- [x] Capture Phase 12 context (2026-04-26)
 - [ ] Plan Phase 12: Cleanup & Types Foundation (TOOL-02, INFRA-01, INFRA-02)
 - [ ] Research loot-core rule engine API (`rules-add`, `RuleEntity`) before implementing Phase 15 create_categorization_rule tool
 - [ ] Research correct transaction update command (`transaction-update` vs `transactions-batch-update`) — confirmed: use `transactions-batch-update` for batch
@@ -59,6 +60,6 @@ None.
 ## Session Continuity
 
 Last session: 2026-04-26
-Stopped at: v1.4 roadmap created — 4 phases defined (12-15), 13/13 requirements mapped.
-Resume file: None
+Stopped at: Phase 12 context captured — ready for planning.
+Resume file: `.planning/phases/12-cleanup-types-foundation/12-CONTEXT.md`
 Next action: `/gsd-plan-phase 12`
