@@ -35,8 +35,14 @@ Previous milestone phases (1-7) completed. See milestone archive for details.
 1. User types a query in Portuguese and the agent replies in Portuguese; user types in English and the agent replies in English (language-aware)
 2. Every visible label, placeholder, and button in the AgentSidebar displays in Portuguese (no English strings remain)
 3. The language-aware behavior persists across page refreshes and new chat sessions
-   **Plans**: TBD
-   **UI hint**: yes
+
+**Plans**: 1 plan
+
+Plans:
+
+- [ ] 10-01-PLAN.md — Verify LANG-01 system prompt + create PT-BR locale file (LANG-02)
+
+**UI hint**: yes
 
 ### Phase 11: Chat UI Polish
 
@@ -56,5 +62,5 @@ Previous milestone phases (1-7) completed. See milestone archive for details.
 
 | Phase                       | Milestone | Plans Complete | Status      | Completed |
 | --------------------------- | --------- | -------------- | ----------- | --------- |
-| 10. Language & Localization | v1.3      | 0/TBD          | Not started | -         |
+| 10. Language & Localization | v1.3      | 0/1            | In planning | -         |
 | 11. Chat UI Polish          | v1.3      | 0/TBD          | Not started | -         |
