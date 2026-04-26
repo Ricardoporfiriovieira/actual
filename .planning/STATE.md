@@ -5,22 +5,22 @@
 See: .planning/PROJECT.md (updated 2026-04-25)
 
 **Core value:** Continuous improvement of Actual Budget through targeted features and integrations.
-**Current focus:** v1.3 AI Chat Polish — Phase 10: Language & Localization.
+**Current focus:** v1.4 Agent Write-Back & Categorization — defining requirements.
 
 ## Current Position
 
-Phase: 10 of 11 (Language & Localization)
-Plan: 0 of TBD in current phase
-Status: Ready to plan
-Last activity: 2026-04-25 — v1.3 roadmap created (Phases 10-11)
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-04-26 — Milestone v1.4 started
 
-[░░░░░░░░░░░░░░░░░░░░] 0% (Milestone v1.3 — 0/2 phases complete)
+[░░░░░░░░░░░░░░░░░░░░] 0% (Milestone v1.4 — 0 phases complete)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 0 (v1.3)
+- Total plans completed: 0 (v1.4)
 - Average duration: —
 - Total execution time: —
 
@@ -44,10 +44,9 @@ _Updated after each plan completion_
 
 ### Pending Todos
 
-- [ ] Prompt engineering for PT-BR language instruction (Phase 10)
-- [ ] Audit AgentSidebar.tsx for all hardcoded English strings (Phase 10)
-- [ ] Choose and integrate Markdown rendering library for chat (Phase 11)
-- [ ] Implement R$ 1.234,56 monetary formatter (Phase 11)
+- [ ] Research loot-core rule engine API (`rules-add`, `RuleEntity`) before implementing create_categorization_rule tool
+- [ ] Research correct transaction update command (`transaction-update` vs `transactions-batch-update`)
+- [ ] Deferred from v1.3: PT-BR locale, Markdown rendering, R$ formatter (low priority)
 
 ### Blockers/Concerns
 
@@ -55,6 +54,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-25
-Stopped at: Roadmap created — Phases 10 and 11 defined for v1.3.
+Last session: 2026-04-26
+Stopped at: Milestone v1.4 started — defining requirements.
 Resume file: None

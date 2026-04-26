@@ -4,18 +4,21 @@
 
 Continuous improvement of Actual Budget through targeted features and integrations.
 
-## Current Milestone: v1.3 AI Chat Polish
+## Current Milestone: v1.4 Agent Write-Back & Categorization
 
-**Goal:** Polish the existing chat experience with proper language, structured response rendering, and interaction feedback before expanding features.
+**Goal:** Evolve the AI agent from read-only to read-write — it can categorize transactions and create automatic categorization rules inside Actual Budget.
 
 **Target features:**
 
-- Agent responds in Brazilian Portuguese (prompt engineering)
-- AgentSidebar UI labels translated (hardcoded EN strings)
-- Markdown rendered in agent responses (bold, lists, code blocks)
-- Monetary values formatted as R$ 1.234,56
-- Clear visual separation between user and agent messages
-- Loading indicator while agent is processing
+- Fix `get_uncategorized_transactions` tool (null/undefined filter bug)
+- `apply_category_to_transaction` tool — agent categorizes transactions via `pendingActions` pattern (frontend executes mutations via loot-core `send()`)
+- `create_categorization_rule` tool — agent creates Actual Budget rules (payee → category)
+- Backend returns `pendingActions` array; frontend processes each action after response
+- System prompt update — agent learns categorization workflow (list → group by payee → suggest → confirm → apply + offer rules)
+
+## Previous Milestone: v1.3 AI Chat Polish (Deferred)
+
+**Planned but not executed:** PT-BR locale file, AgentSidebar label translation, Markdown rendering, R$ 1.234,56 formatter. Deferred to allow pivot to agent write-back capabilities.
 
 ## Previous Milestone: v1.2 AI Chat — Working End-to-End (Completed)
 
@@ -46,6 +49,11 @@ Continuous improvement of Actual Budget through targeted features and integratio
 - Worker `LOAD_BUDGET` and `QUERY_AGENT` stubs replaced with real in-memory store and LangChain agent invocation
 - Agent tools use in-memory budget data (transactions, accounts)
 - AgentSidebar fetches 90-day transaction snapshot and sends `budgetData` with each `/ai/query` request
+
+**v1.3 — AI Chat Polish (Deferred):**
+
+- PT-BR locale file and AgentSidebar label translation (planned, not executed)
+- Markdown rendering and R$ formatter (planned, not executed)
 
 ## Active Requirements
 
