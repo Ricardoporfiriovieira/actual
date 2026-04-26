@@ -4,18 +4,22 @@
 
 Continuous improvement of Actual Budget through targeted features and integrations.
 
-## Current Milestone: v1.2 AI Chat — Working End-to-End
+## Current Milestone: v1.3 AI Chat Polish
 
-**Goal:** Fix the AIWorkerManager budget-loading failure and deliver a fully functional chat experience from the sidebar to real budget data.
+**Goal:** Polish the existing chat experience with proper language, structured response rendering, and interaction feedback before expanding features.
 
 **Target features:**
 
-- Fix `LOAD_BUDGET` initialization sequence in `AIWorkerManager`
-- End-to-end chat: AgentSidebar → `/ai/query` → LangChain agent → response rendered
-- Agent tools wired to real budget data (transactions, accounts)
-- Onboarding (opt-in) flow completes and unlocks chat
+- Agent responds in Brazilian Portuguese (prompt engineering)
+- AgentSidebar UI labels translated (hardcoded EN strings)
+- Markdown rendered in agent responses (bold, lists, code blocks)
+- Monetary values formatted as R$ 1.234,56
+- Clear visual separation between user and agent messages
+- Loading indicator while agent is processing
 
-**Already working (carry-over from v1.1):** authentication, opt-in storage, conversation history API, encrypted key storage, AI routes on sync-server
+## Previous Milestone: v1.2 AI Chat — Working End-to-End (Completed)
+
+**Delivered:** BudgetPayload threading, worker stubs replaced with real LangChain agent (in-memory store), AgentSidebar fetches 90-day transaction snapshot and sends budget data with each query. End-to-end `/ai/query` flow live.
 
 ## Validated Requirements (Previous Milestones)
 
@@ -35,6 +39,13 @@ Continuous improvement of Actual Budget through targeted features and integratio
 - LangChain orchestration with Gemini/Claude fallback
 - AI conversation history persisted server-side
 - AgentSidebar.tsx and AIOnboarding.tsx frontend components
+
+**v1.2 — AI Chat Working End-to-End:**
+
+- `BudgetPayload` type defined and threaded through manager → worker
+- Worker `LOAD_BUDGET` and `QUERY_AGENT` stubs replaced with real in-memory store and LangChain agent invocation
+- Agent tools use in-memory budget data (transactions, accounts)
+- AgentSidebar fetches 90-day transaction snapshot and sends `budgetData` with each `/ai/query` request
 
 ## Active Requirements
 
