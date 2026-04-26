@@ -1,0 +1,21 @@
+{
+  "AI Agent": "Agente IA",
+  "You": "Você",
+  "AI": "IA",
+  "Please open a budget first.": "Por favor, abra um orçamento primeiro.",
+  "Ask me anything about your budget...": "Pergunte qualquer coisa sobre seu orçamento...",
+  "Fetching...": "Buscando...",
+  "Send": "Enviar",
+  "Could not get response from AI Agent.": "Não foi possível obter resposta do Agente IA.",
+  "Error: ": "Erro: ",
+  "Enable AI Features": "Ativar Recursos de IA",
+  "By enabling AI, you allow our agent to analyze your transaction data to provide insights and automation suggestions.": "Ao ativar a IA, você permite que nosso agente analise seus dados de transações para fornecer insights e sugestões de automação.",
+  "Enable AI": "Ativar IA",
+  "Not now": "Agora não",
+  "AI Settings": "Configurações de IA",
+  "Gemini API Key": "Chave de API Gemini",
+  "Save Gemini": "Salvar Gemini",
+  "Claude API Key": "Chave de API Claude",
+  "Save Claude": "Salvar Claude",
+  "Saved successfully!": "Salvo com sucesso!"
+}
