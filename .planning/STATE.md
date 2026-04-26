@@ -2,23 +2,35 @@
 
 ## Project Reference
 
-**Core Value:** Continuous improvement of Actual Budget through targeted features and integrations.
-**Current Focus:** v1.3 AI Chat Polish.
+See: .planning/PROJECT.md (updated 2026-04-25)
+
+**Core value:** Continuous improvement of Actual Budget through targeted features and integrations.
+**Current focus:** v1.3 AI Chat Polish — Phase 10: Language & Localization.
 
 ## Current Position
 
-**Phase:** Not started (defining requirements)
-**Plan:** —
-**Status:** Defining requirements
-**Last activity:** 2026-04-25 — Milestone v1.3 started
+Phase: 10 of 11 (Language & Localization)
+Plan: 0 of TBD in current phase
+Status: Ready to plan
+Last activity: 2026-04-25 — v1.3 roadmap created (Phases 10-11)
 
-[░░░░░░░░░░░░░░░░░░░░] 0% (Milestone v1.3 — 0 phases complete)
+[░░░░░░░░░░░░░░░░░░░░] 0% (Milestone v1.3 — 0/2 phases complete)
 
 ## Performance Metrics
 
-- **Requirement Coverage:** TBD (roadmap not yet created)
-- **Phase Progress:** 0 phases complete (v1.3)
-- **Plan Completion:** 0 plans
+**Velocity:**
+
+- Total plans completed: 0 (v1.3)
+- Average duration: —
+- Total execution time: —
+
+**By Phase:**
+
+| Phase | Plans | Total | Avg/Plan |
+| ----- | ----- | ----- | -------- |
+| -     | -     | -     | -        |
+
+_Updated after each plan completion_
 
 ## Accumulated Context
 
@@ -30,17 +42,19 @@
 - **Budget data delivery:** Frontend fetches budget data via `send()` and ships it in the `/ai/query` body — server never opens the budget file (E2EE preserved).
 - **In-memory budget store:** Worker holds a `BudgetPayload` snapshot in memory; tools read from it directly without calling loot-core APIs from the server.
 
-### Todos & Blockers
+### Pending Todos
 
-- [ ] Define v1.3 requirements and roadmap
-- [ ] Agent language: prompt must instruct PT-BR responses
-- [ ] UI labels: AgentSidebar.tsx has hardcoded EN strings
-- [ ] Markdown rendering: agent returns Markdown but it renders as plain text
-- [ ] Monetary formatting: values shown as raw numbers, need R$ 1.234,56 format
-- [ ] Loading indicator: no feedback while agent is processing
+- [ ] Prompt engineering for PT-BR language instruction (Phase 10)
+- [ ] Audit AgentSidebar.tsx for all hardcoded English strings (Phase 10)
+- [ ] Choose and integrate Markdown rendering library for chat (Phase 11)
+- [ ] Implement R$ 1.234,56 monetary formatter (Phase 11)
+
+### Blockers/Concerns
+
+None yet.
 
 ## Session Continuity
 
-**Last Action:** Milestone v1.3 started — AI Chat Polish scope confirmed.
-**Resume File:** `.planning/STATE.md`
-**Next Step:** `/gsd-plan-phase [N]` after roadmap is created.
+Last session: 2026-04-25
+Stopped at: Roadmap created — Phases 10 and 11 defined for v1.3.
+Resume file: None

@@ -7,7 +7,7 @@
 
 ### Language & Localization (LANG)
 
-- [ ] **LANG-01**: Agent responds in Brazilian Portuguese for all queries
+- [ ] **LANG-01**: Agent responds in the same language the user's message is written in (language-aware replies)
 - [ ] **LANG-02**: All user-visible labels in AgentSidebar are in Portuguese (no hardcoded English strings)
 
 ### Response Formatting (FORMAT)
@@ -53,22 +53,22 @@
 
 ## Traceability
 
-| Requirement | Phase | Status  |
-| ----------- | ----- | ------- |
-| LANG-01     | TBD   | Pending |
-| LANG-02     | TBD   | Pending |
-| FORMAT-01   | TBD   | Pending |
-| FORMAT-02   | TBD   | Pending |
-| FORMAT-03   | TBD   | Pending |
-| UX-01       | TBD   | Pending |
+| Requirement | Phase    | Status  |
+| ----------- | -------- | ------- |
+| LANG-01     | Phase 10 | Pending |
+| LANG-02     | Phase 10 | Pending |
+| FORMAT-01   | Phase 11 | Pending |
+| FORMAT-02   | Phase 11 | Pending |
+| FORMAT-03   | Phase 11 | Pending |
+| UX-01       | Phase 11 | Pending |
 
 **Coverage:**
 
 - v1.3 requirements: 6 total
-- Mapped to phases: 0 (roadmap not yet created)
-- Unmapped: 6
+- Mapped to phases: 6 (100%)
+- Unmapped: 0
 
 ---
 
 _Requirements defined: 2026-04-25_
-_Last updated: 2026-04-25 — v1.3 milestone started_
+_Last updated: 2026-04-25 — v1.3 roadmap created (Phases 10-11)_
