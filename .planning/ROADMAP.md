@@ -80,7 +80,12 @@ Plans:
 2. `packages/loot-core/src/types/ai-actions.ts` exists and exports `PendingAction` (discriminated union with `categorize_transaction` and `create_rule` variants) and `AgentQueryResult` types; TypeScript compilation passes with no new errors
 3. `packages/sync-server/src/ai/action-collector.ts` exists and exports an `ActionCollector` class with an `add(action: PendingAction)` method and a `getAll()` method; unit tests cover basic add/getAll behavior
 
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+
+- [ ] 12-01-PLAN.md — Delete categorize_transactions_auto (TOOL-02) + create ai-actions.ts types (INFRA-01)
+- [ ] 12-02-PLAN.md — Create ActionCollector class and unit tests (INFRA-02)
 
 ### Phase 13: Backend PendingActions Plumbing
 
@@ -130,7 +135,7 @@ Plans:
 | ------------------------------------- | --------- | -------------- | ----------- | --------- |
 | 10. Language & Localization           | v1.3      | 0/1            | In planning | -         |
 | 11. Chat UI Polish                    | v1.3      | 0/TBD          | Not started | -         |
-| 12. Cleanup & Types Foundation        | v1.4      | 0/TBD          | Not started | -         |
+| 12. Cleanup & Types Foundation        | v1.4      | 0/2            | Planning    | -         |
 | 13. Backend PendingActions Plumbing   | v1.4      | 0/TBD          | Not started | -         |
 | 14. Frontend Safety Gates & Execution | v1.4      | 0/TBD          | Not started | -         |
 | 15. Write-Back Tools & System Prompt  | v1.4      | 0/TBD          | Not started | -         |
