@@ -1,19 +1,18 @@
-import {
-  ChatPromptTemplate,
-  MessagesPlaceholder,
-} from '@langchain/core/prompts';
+import { HumanMessage, SystemMessage, ToolMessage } from '@langchain/core/messages';
+import type { BaseMessage } from '@langchain/core/messages';
 import { DynamicStructuredTool } from '@langchain/core/tools';
-import { AgentExecutor, createToolCallingAgent } from 'langchain/agents';
 import { z } from 'zod';
 
+import { systemPrompt } from './prompts.js';
 import { getModelWithFallback } from './providers.js';
 import {
   classify_transaction,
   get_budget_summary,
   get_transactions,
+  get_uncategorized_transactions,
   list_accounts,
-  type ToolContext,
 } from './tools/index.js';
+import type { ToolContext } from './tools/index.js';
 
 export const createAgent = (
   context: ToolContext,
@@ -25,82 +24,100 @@ export const createAgent = (
   const tools = [
     new DynamicStructuredTool({
       name: 'get_budget_summary',
-      description:
-        'Get a high-level summary of the budget for a specific month.',
-      schema: z.object({
-        month: z.string().optional().describe('YYYY-MM format'),
-      }),
+      description: 'Get a high-level summary of the budget.',
+      schema: z.object({ month: z.string().optional() }),
       func: input => get_budget_summary(context, input),
     }),
     new DynamicStructuredTool({
       name: 'list_accounts',
-      description: 'List all accounts in the budget.',
-      schema: z.object({ type: z.string().optional() }),
-      func: input => list_accounts(context, input),
+      description: 'List all accounts.',
+      schema: z.object({}),
+      func: () => list_accounts(context),
     }),
     new DynamicStructuredTool({
       name: 'get_transactions',
-      description: 'Retrieve a list of transactions with optional filtering.',
+      description: 'Retrieve transactions.',
       schema: z.object({
         accountId: z.string().optional(),
+        startDate: z.string().optional(),
         endDate: z.string().optional(),
         limit: z.number().optional(),
-        startDate: z.string().optional(),
       }),
       func: input => get_transactions(context, input),
     }),
     new DynamicStructuredTool({
+      name: 'get_uncategorized_transactions',
+      description:
+        'Returns the count and IDs of all uncategorized transactions, plus a 10-item sample with date/amount/payee. Use `count` to answer "how many" questions and `transactionIds` when classifying transactions.',
+      schema: z.object({}),
+      func: () => get_uncategorized_transactions(context),
+    }),
+    new DynamicStructuredTool({
       name: 'classify_transaction',
-      description: 'Apply a suggested category to a specific transaction.',
+      description: 'Suggest a category for a specific transaction.',
       schema: z.object({
-        suggestedCategoryId: z.string(),
         transactionId: z.string(),
+        suggestedCategoryId: z.string(),
       }),
-      func: input => classify_transaction(context, input),
+      func: input =>
+        classify_transaction(context, {
+          transactionId: input.transactionId,
+          suggestedCategoryId: input.suggestedCategoryId,
+        }),
     }),
   ];
 
-  const prompt = ChatPromptTemplate.fromMessages([
-    [
-      'system',
-      'You are a helpful AI assistant for Actual Budget. You must respond in valid JSON where required. If you make a tool call error, self-correct by re-evaluating the requirements.',
-    ],
-    ['human', '{input}'],
-    new MessagesPlaceholder('agent_scratchpad'),
-  ]);
-
-  const agent = createToolCallingAgent({
-    llm: model,
-    prompt,
-    tools,
-  });
-
-  const executor = new AgentExecutor({
-    agent,
-    maxIterations: 5,
-    returnIntermediateSteps: true,
-    tools,
-  });
+  const modelWithTools = model.bind({ tools });
 
   return {
     async processQuery(input: string) {
-      let retryCount = 0;
-      const MAX_RETRIES = 1;
+      const messages: BaseMessage[] = [
+        new SystemMessage(systemPrompt),
+        new HumanMessage(input),
+      ];
 
-      while (retryCount <= MAX_RETRIES) {
-        try {
-          return await executor.invoke({ input });
-        } catch (error: unknown) {
-          if (retryCount >= MAX_RETRIES) throw error;
-          retryCount++;
-          console.warn(
-            'Agent tool call error, retrying...',
-            (error as Error).message,
-          );
-          // Append the error to the prompt if possible or just retry
+      const MAX_ITERATIONS = 5;
+      for (let i = 0; i < MAX_ITERATIONS; i++) {
+        const response = await modelWithTools.invoke(messages);
+        messages.push(response);
+
+        if (response.tool_calls && response.tool_calls.length > 0) {
+          for (const toolCall of response.tool_calls) {
+            const tool = tools.find(t => t.name === toolCall.name);
+            if (tool) {
+              try {
+                const result = await (
+                  tool.invoke as (input: unknown) => Promise<unknown>
+                )(toolCall.args);
+                messages.push(
+                  new ToolMessage({
+                    tool_call_id: toolCall.id || `call_${Math.random()}`,
+                    content:
+                      typeof result === 'string'
+                        ? result
+                        : JSON.stringify(result),
+                    name: toolCall.name,
+                  }),
+                );
+              } catch (err: unknown) {
+                messages.push(
+                  new ToolMessage({
+                    tool_call_id: toolCall.id || `call_${Math.random()}`,
+                    content: `Error: ${err instanceof Error ? err.message : String(err)}`,
+                    name: toolCall.name,
+                  }),
+                );
+              }
+            }
+          }
+          continue;
         }
+
+        return typeof response.content === 'string'
+          ? response.content
+          : JSON.stringify(response.content);
       }
-      throw new Error('Max retries exceeded');
+      return "I'm sorry, I needed too many steps.";
     },
   };
 };
