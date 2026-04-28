@@ -91,7 +91,17 @@ describe('AIWorkerManager', () => {
 
     expect(result).toEqual({ budgetId: 'budget-1', echo: 'list my accounts' });
     expect(worker.postedMessages).toEqual([
-      { type: 'LOAD_BUDGET', budgetId: 'budget-1' },
+      {
+        type: 'LOAD_BUDGET',
+        budgetId: 'budget-1',
+        data: {
+          transactions: [],
+          accounts: [],
+          categories: [],
+          payees: [],
+          accountBalances: {},
+        },
+      },
       { type: 'QUERY_AGENT', query: 'list my accounts' },
     ]);
     expect(worker.terminated).toBe(true);

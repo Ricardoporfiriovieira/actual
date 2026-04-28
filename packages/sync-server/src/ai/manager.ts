@@ -17,17 +17,10 @@ const debug = createDebug('actual:ai-manager');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_TIMEOUT_MS = 120_000;
 
 export type RunQueryOptions = {
-  /** Override the default 30s wall-clock budget. */
   timeoutMs?: number;
-  /**
-   * Inject a custom Worker factory — used by tests so they can run the
-   * manager's behaviour without spawning a real Node thread. Must conform
-   * to a minimal subset of the `node:worker_threads` Worker contract that
-   * the manager actually exercises.
-   */
   workerFactory?: WorkerFactory;
   budgetData?: BudgetPayload;
 };
@@ -49,20 +42,10 @@ const defaultWorkerFactory: WorkerFactory = (script, options) =>
   new Worker(script, options) as unknown as WorkerLike;
 
 function resolveWorkerScript(): URL {
-  // In production the build step compiles src/ai/worker.ts to
-  // build/src/ai/worker.js next to manager.js. In dev/test the loader
-  // configured by register-loader.mjs maps the same .js URL to the .ts
-  // source.
   return new URL('./worker.js', import.meta.url);
 }
 
 export class AIWorkerManager {
-  /**
-   * Run a query inside a fresh, single-use AI worker. A new worker is
-   * spawned per request — this is intentional: the worker holds budget
-   * state, decrypted API keys, and LLM session memory, all of which must
-   * be discarded once the request completes (research SEC notes T-04-04).
-   */
   async runQuery(
     userId: string,
     budgetId: string,
@@ -75,14 +58,14 @@ export class AIWorkerManager {
       transactions: [],
       accounts: [],
       categories: [],
+      payees: [],
+      accountBalances: {},
     };
     const aiKeys = await this.loadKeys();
 
     const initData: WorkerInitData = { userId, budgetId, aiKeys };
     const worker = factory(resolveWorkerScript(), {
       workerData: initData,
-      // Inherit loader flags (e.g. --import register-loader.mjs in tests)
-      // so the worker can resolve TypeScript sources during development.
       execArgv: process.execArgv,
     });
 
@@ -117,7 +100,8 @@ export class AIWorkerManager {
   ): Promise<unknown> {
     return await new Promise((resolve, reject) => {
       let settled = false;
-      let ready = false;
+      let sentLoadBudget = false;
+      let sentQueryAgent = false;
 
       const settle = async (
         action: 'resolve' | 'reject',
@@ -143,18 +127,24 @@ export class AIWorkerManager {
       }, timeoutMs);
 
       worker.on('message', (message: WorkerResponse) => {
+        debug('manager received message: %s', message.type);
         switch (message.type) {
           case 'READY': {
-            ready = true;
-            worker.postMessage({
-              type: 'LOAD_BUDGET',
-              budgetId,
-              data: budgetData,
-            });
+            if (!sentLoadBudget) {
+              sentLoadBudget = true;
+              worker.postMessage({
+                type: 'LOAD_BUDGET',
+                budgetId,
+                data: budgetData,
+              });
+            }
             return;
           }
           case 'BUDGET_LOADED': {
-            worker.postMessage({ type: 'QUERY_AGENT', query });
+            if (!sentQueryAgent) {
+              sentQueryAgent = true;
+              worker.postMessage({ type: 'QUERY_AGENT', query });
+            }
             return;
           }
           case 'QUERY_RESULT': {
@@ -166,11 +156,10 @@ export class AIWorkerManager {
             return;
           }
           default: {
-            const exhaustive: never = message;
             void settle(
               'reject',
               new Error(
-                `Unexpected worker message: ${JSON.stringify(exhaustive)}`,
+                `Unexpected worker message: ${JSON.stringify(message)}`,
               ),
             );
             return;
@@ -179,17 +168,17 @@ export class AIWorkerManager {
       });
 
       worker.on('error', err => {
+        console.error('[manager] worker error:', err);
         void settle('reject', err);
       });
 
       worker.on('exit', code => {
+        console.log('[manager] worker exited with code:', code);
         if (!settled) {
           void settle(
             'reject',
             new Error(
-              ready
-                ? `AI worker exited (code ${code}) before returning a result`
-                : `AI worker failed to start (exit code ${code})`,
+              `AI worker exited (code ${code}) before returning a result`,
             ),
           );
         }
@@ -197,7 +186,3 @@ export class AIWorkerManager {
     });
   }
 }
-
-// Internal export used by tests to verify the resolved worker script path
-// without needing to touch the manager's private state.
-export const __testing = { resolveWorkerScript, __dirname };
