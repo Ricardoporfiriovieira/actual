@@ -8,13 +8,13 @@ Continuous improvement of Actual Budget through targeted features and integratio
 
 **Goal:** Evolve the AI agent from read-only to read-write — it can categorize transactions and create automatic categorization rules inside Actual Budget.
 
-**Target features:**
+**Phase 12 complete (2026-04-28):** `categorize_transactions_auto` removed; `PendingAction`/`AgentQueryResult` types created in loot-core; `ActionCollector` class with unit tests ready for Phase 13 wiring.
 
-- Fix `get_uncategorized_transactions` tool (null/undefined filter bug)
-- `apply_category_to_transaction` tool — agent categorizes transactions via `pendingActions` pattern (frontend executes mutations via loot-core `send()`)
-- `create_categorization_rule` tool — agent creates Actual Budget rules (payee → category)
-- Backend returns `pendingActions` array; frontend processes each action after response
-- System prompt update — agent learns categorization workflow (list → group by payee → suggest → confirm → apply + offer rules)
+**Remaining features:**
+
+- Phase 13: Wire `ActionCollector` through `processQuery()` → worker → manager → HTTP response
+- Phase 14: Frontend safety gates (UUID validation, confirmation modal, `isApplying` state) + loot-core write-back execution
+- Phase 15: Fix `get_uncategorized_transactions`, `apply_category_to_transaction` tool, `create_categorization_rule` tool, system prompt update
 
 ## Previous Milestone: v1.3 AI Chat Polish (Deferred)
 
