@@ -1,4 +1,4 @@
-import type { PendingAction } from '@actual-app/core/types/ai-actions.js';
+import type { PendingAction } from '@actual-app/core/types/ai-actions';
 
 export class ActionCollector {
   private actions: PendingAction[] = [];
