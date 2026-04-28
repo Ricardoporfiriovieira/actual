@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2026-04-26)
 Phase: 13 (Backend PendingActions Plumbing) — Not started
 Plan: —
 Status: Phase 12 complete — ready to discuss/plan Phase 13
-Last activity: 2026-04-28 — Phase 12 executed and verified (7/7 must-haves)
+Last activity: 2026-04-28 — Completed quick task 260428-ep3: Fix AI worker timeout error in /ai/query endpoint
 
 [█████░░░░░░░░░░░░░░░] 25% (Milestone v1.4 — 1/4 phases complete)
 
@@ -56,6 +56,12 @@ _Updated after each plan completion_
 ### Blockers/Concerns
 
 None.
+
+### Quick Tasks Completed
+
+| #          | Description                                                          | Date       | Commit    | Directory                                                                     |
+| ---------- | -------------------------------------------------------------------- | ---------- | --------- | ----------------------------------------------------------------------------- |
+| 260428-ep3 | Fix AI worker timeout error in /ai/query endpoint (30000ms exceeded) | 2026-04-28 | 1231a7f22 | [260428-ep3-fix-ai-worker-timeout](./quick/260428-ep3-fix-ai-worker-timeout/) |
 
 ## Session Continuity
 
