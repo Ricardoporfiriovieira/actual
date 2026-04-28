@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2026-04-26)
 Phase: 13 (Backend PendingActions Plumbing) — Not started
 Plan: —
 Status: Phase 12 complete — ready to discuss/plan Phase 13
-Last activity: 2026-04-28 — Completed quick task 260428-ep3: Fix AI worker timeout error in /ai/query endpoint
+Last activity: 2026-04-28 — Completed quick task 260428-ep4: Fix AI agent reporting wrong uncategorized count (context overflow)
 
 [█████░░░░░░░░░░░░░░░] 25% (Milestone v1.4 — 1/4 phases complete)
 
@@ -59,9 +59,10 @@ None.
 
 ### Quick Tasks Completed
 
-| #          | Description                                                          | Date       | Commit    | Directory                                                                     |
-| ---------- | -------------------------------------------------------------------- | ---------- | --------- | ----------------------------------------------------------------------------- |
-| 260428-ep3 | Fix AI worker timeout error in /ai/query endpoint (30000ms exceeded) | 2026-04-28 | 1231a7f22 | [260428-ep3-fix-ai-worker-timeout](./quick/260428-ep3-fix-ai-worker-timeout/) |
+| #          | Description                                                          | Date       | Commit    | Directory                                                                                           |
+| ---------- | -------------------------------------------------------------------- | ---------- | --------- | --------------------------------------------------------------------------------------------------- |
+| 260428-ep3 | Fix AI worker timeout error in /ai/query endpoint (30000ms exceeded) | 2026-04-28 | 1231a7f22 | [260428-ep3-fix-ai-worker-timeout](./quick/260428-ep3-fix-ai-worker-timeout/)                       |
+| 260428-ep4 | Fix AI agent reporting wrong uncategorized count (context overflow)  | 2026-04-28 | cf462864e | [260428-ep4-fix-uncategorized-count-overflow](./quick/260428-ep4-fix-uncategorized-count-overflow/) |
 
 ## Session Continuity
 
