@@ -4,8 +4,8 @@
 
 ### Infrastructure
 
-- [ ] **INFRA-01**: `PendingAction` discriminated union type and `AgentQueryResult` type defined in `packages/loot-core/src/types/ai-actions.ts`
-- [ ] **INFRA-02**: `ActionCollector` class created; instantiated per-query in worker `QUERY_AGENT` handler and threaded through agent to write-back tools
+- [x] **INFRA-01**: `PendingAction` discriminated union type and `AgentQueryResult` type defined in `packages/loot-core/src/types/ai-actions.ts`
+- [x] **INFRA-02**: `ActionCollector` class created; instantiated per-query in worker `QUERY_AGENT` handler and threaded through agent to write-back tools
 - [ ] **INFRA-03**: Agent's `processQuery()` accepts an `ActionCollector` and returns `AgentQueryResult { response, pendingActions }`
 - [ ] **INFRA-04**: Worker, manager, and `app-ai.ts` updated so `pendingActions` flows from agent result to HTTP response body
 - [ ] **INFRA-05**: Frontend `AgentSidebar` receives `pendingActions` from HTTP response and executes each via loot-core `send()`
@@ -13,7 +13,7 @@
 ### Tools
 
 - [ ] **TOOL-01**: `get_uncategorized_transactions` returns all transactions where `category` is `null` or `undefined` (fix current null/undefined filter bug)
-- [ ] **TOOL-02**: `categorize_transactions_auto` removed from `tools/index.ts` and unregistered from `agent.ts` (duplicate of `classify_transaction` with wrong parameter name)
+- [x] **TOOL-02**: `categorize_transactions_auto` removed from `tools/index.ts` and unregistered from `agent.ts` (duplicate of `classify_transaction` with wrong parameter name)
 - [ ] **TOOL-03**: `apply_category_to_transaction` tool queues a `{ type: 'categorize_transaction', transactionId, categoryId }` pendingAction; resolves payee and category names to UUIDs from in-memory budget data
 - [ ] **TOOL-04**: `create_categorization_rule` tool queues a `{ type: 'create_rule', rule: { stage: null, conditionsOp: 'and', conditions: [payee is <uuid>], actions: [set category <uuid>] } }` pendingAction
 
@@ -45,13 +45,13 @@
 
 | Requirement | Phase    | Status  |
 | ----------- | -------- | ------- |
-| INFRA-01    | Phase 12 | Pending |
-| INFRA-02    | Phase 12 | Pending |
+| INFRA-01    | Phase 12 | Complete |
+| INFRA-02    | Phase 12 | Complete |
 | INFRA-03    | Phase 13 | Pending |
 | INFRA-04    | Phase 13 | Pending |
 | INFRA-05    | Phase 14 | Pending |
 | TOOL-01     | Phase 15 | Pending |
-| TOOL-02     | Phase 12 | Pending |
+| TOOL-02     | Phase 12 | Complete |
 | TOOL-03     | Phase 15 | Pending |
 | TOOL-04     | Phase 15 | Pending |
 | SAFE-01     | Phase 14 | Pending |

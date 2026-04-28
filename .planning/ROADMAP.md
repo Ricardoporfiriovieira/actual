@@ -28,7 +28,7 @@ Previous milestone phases (1-7) completed. See milestone archive for details.
 
 **Milestone Goal:** Evolve the AI agent from read-only to read-write — it can categorize transactions and create automatic categorization rules inside Actual Budget.
 
-- [ ] **Phase 12: Cleanup & Types Foundation** — Remove duplicate tool; define PendingAction types and ActionCollector shared infrastructure
+- [x] **Phase 12: Cleanup & Types Foundation** — Remove duplicate tool; define PendingAction types and ActionCollector shared infrastructure
 - [ ] **Phase 13: Backend PendingActions Plumbing** — Thread pendingActions from agent processQuery() through worker → manager → HTTP response
 - [ ] **Phase 14: Frontend Safety Gates & Execution** — UUID validation, confirmation modal, isApplying state, and loot-core write-back execution
 - [ ] **Phase 15: Write-Back Tools & System Prompt** — Fix uncategorized filter, new categorization tools, system prompt categorization workflow
@@ -135,7 +135,7 @@ Plans:
 | ------------------------------------- | --------- | -------------- | ----------- | --------- |
 | 10. Language & Localization           | v1.3      | 0/1            | In planning | -         |
 | 11. Chat UI Polish                    | v1.3      | 0/TBD          | Not started | -         |
-| 12. Cleanup & Types Foundation        | v1.4      | 0/2            | Planning    | -         |
+| 12. Cleanup & Types Foundation        | v1.4      | 2/2            | Complete    | 2026-04-28 |
 | 13. Backend PendingActions Plumbing   | v1.4      | 0/TBD          | Not started | -         |
 | 14. Frontend Safety Gates & Execution | v1.4      | 0/TBD          | Not started | -         |
 | 15. Write-Back Tools & System Prompt  | v1.4      | 0/TBD          | Not started | -         |
