@@ -43,9 +43,7 @@ Actual Budget uses ad-hoc numeric spacing in inline style objects. This phase fo
 
 Exceptions:
 
-- Toolbar buttons use `padding: 5px` (bare variant default from Button.tsx `_getPadding`) — 5px is not on the 4-point scale; do not change, match existing Header.tsx buttons.
 - Modal container width: `30vw` minimum (matches `ConfirmTransactionEditModal` precedent) — viewport-relative, not pixel-based.
-- Header toolbar gap: `gap: 10` (observed in `SpaceBetween` usage in Header.tsx) — use 10px to match siblings exactly.
 
 ---
 
@@ -57,14 +55,14 @@ All sizes sourced from `packages/component-library/src/styles.ts` named presets.
 | ---------------------- | ---- | ------------- | ----------- | --------------------------------------- |
 | Body / table cell text | 13px | 400 (regular) | 1.5         | `styles.smallText`                      |
 | Label / column header  | 13px | 700 (bold)    | 1.2         | `styles.smallText` + `fontWeight: 700`  |
-| Modal title            | 15px | 500 (medium)  | 1.2         | `styles.mediumText` (via `ModalHeader`) |
+| Modal title            | 15px | 400 (regular) | 1.2         | `styles.mediumText` (via `ModalHeader`) |
 | Button label           | 13px | 400 (regular) | 1.0         | `styles.smallText` (Button default)     |
 
 Rules:
 
 - Do not introduce font sizes outside the existing named presets (10, 12, 13, 15, 20, 25, 30px).
 - 13px (`styles.smallText`) is the standard toolbar and table body size — use it for all classify button text and all table cell content.
-- 15px (`styles.mediumText`) is used only for the modal title via `ModalHeader`.
+- 15px (`styles.mediumText`) is used only for the modal title via `ModalHeader`. The larger size alone distinguishes the title from body text; no additional weight increase is needed.
 - Bold (700) is only used for column headers in the review table.
 
 ---
@@ -87,7 +85,7 @@ Accent (`theme.buttonPrimaryBackground`) is reserved exclusively for:
 All other interactive elements use:
 
 - Toolbar button: `variant="bare"` — uses `theme.buttonBareBackground` / `theme.buttonBareText`
-- Cancel button: `variant="normal"` — uses `theme.buttonNormalBackground`
+- Discard Suggestions button: `variant="normal"` — uses `theme.buttonNormalBackground`
 - Disabled classify button during in-flight request: `isDisabled={true}` on `variant="bare"` — Actual Budget's Button component automatically applies `theme.buttonBareDisabledText` / `theme.buttonBareDisabledBackground`
 
 Table row hover: `theme.tableRowBackgroundHover` (automatic via table conventions — do not override manually).
@@ -142,7 +140,7 @@ New components to create for this phase:
 │ │  …  │ …            │ …        │ …                 │ │
 │ └─────┴──────────────┴──────────┴──────────────────┘ │  ← scrollable body
 ├─────────────────────────────────────────────────────┤
-│ [Cancel]                   [Apply Selected (N/M)]    │  ← footer
+│ [Discard Suggestions]          [Apply Selected (N/M)]│  ← footer
 └─────────────────────────────────────────────────────┘
 ```
 
@@ -167,12 +165,12 @@ New components to create for this phase:
 **Footer layout:**
 
 - `flexDirection: 'row'`, `justifyContent: 'space-between'`, `paddingTop: 16`, `paddingBottom: 4`
-- Left: `[Cancel]` — `variant="normal"` Button; closes modal with no writes
+- Left: `[Discard Suggestions]` — `variant="normal"` Button; closes modal with no writes
 - Right: `[Apply Selected (N/M)]` — `variant="primary"` Button; disabled when N === 0
 
 **Apply button label:** `Apply Selected (${checkedCount}/${totalCount})` — updates live on every checkbox toggle.
 
-**Empty state (0 suggestions returned):** Modal title: `Review AI Suggestions (0 transactions)`. Body: single centered `<Paragraph>`: "No suggestions returned. All eligible transactions may already be categorized." Footer: only `[Close]` button (`variant="normal"`), no Apply button.
+**Empty state (0 suggestions returned):** Modal title: `Review AI Suggestions (0 transactions)`. Body: single centered `<Paragraph>`: "No suggestions returned. All eligible transactions may already be categorized." Footer: only `[Close Review]` button (`variant="normal"`), no Apply button.
 
 ---
 
@@ -190,7 +188,7 @@ Modal opens
   → all suggestion rows pre-checked
   → user reviews, unchecks unwanted rows
   → Apply Selected count updates on every toggle
-  → [Cancel]: state.close(), no writes
+  → [Discard Suggestions]: state.close(), no writes
   → [Apply Selected]: send('transactions-batch-update', checkedChanges), state.close()
 ```
 
@@ -207,7 +205,7 @@ Modal opens
 | POST returns network error                    | Button resets; inline error: "Could not reach the server. Check your connection." |
 | 0 rows checked in modal                       | Apply button disabled (`isDisabled={true}`)                                       |
 | All rows unchecked then re-checked            | Apply button re-enables                                                           |
-| Modal closed via overlay click or Escape      | Same as Cancel — no writes                                                        |
+| Modal closed via overlay click or Escape      | Same as Discard Suggestions — no writes                                           |
 
 ---
 
@@ -221,9 +219,9 @@ Modal opens
 | Modal title                             | `Review AI Suggestions (N transactions)`                                         |
 | Modal column headers                    | `Payee` / `Amount` / `Suggested Category`                                        |
 | Apply button                            | `Apply Selected (N/M)`                                                           |
-| Cancel button                           | `Cancel`                                                                         |
+| Discard Suggestions button              | `Discard Suggestions`                                                            |
 | Empty state — modal body                | `No suggestions returned. All eligible transactions may already be categorized.` |
-| Empty state — close button              | `Close`                                                                          |
+| Empty state — close button              | `Close Review`                                                                   |
 | Error — not opted in                    | `AI classification is not enabled for your account.`                             |
 | Error — no API key                      | `AI is not configured. Add an API key in Settings.`                              |
 | Error — network failure                 | `Could not reach the server. Check your connection.`                             |
