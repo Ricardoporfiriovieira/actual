@@ -150,7 +150,13 @@ Plans:
 3. The LLM receives a well-formed prompt (based on actual-ai's Handlebars template) that includes category groups, payee name, amount, type, date, and notes for each transaction; the suggested category matches an existing category from the provided list
 4. When multiple transactions are sent in a single request, the endpoint processes them without exceeding the LLM provider's rate limits — requests are batched or paced using the existing sync-server rate limiter
 
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+
+- [ ] 16-01-PLAN.md — Types (ClassifyResult, ClassifyPayload, ClassifyResponse) + TransactionFilterer class (FILT-01, FILT-02)
+- [ ] 16-02-PLAN.md — generateClassifyPrompt TypeScript function (BE-02)
+- [ ] 16-03-PLAN.md — POST /ai/classify-transactions route handler (BE-01, BE-03)
 
 ### Phase 17: Frontend Batch Classification UI
 
@@ -192,6 +198,6 @@ Plans:
 | 13. Backend PendingActions Plumbing   | v1.4      | 0/TBD          | Not started | -          |
 | 14. Frontend Safety Gates & Execution | v1.4      | 0/TBD          | Not started | -          |
 | 15. Write-Back Tools & System Prompt  | v1.4      | 0/TBD          | Not started | -          |
-| 16. Backend Classify Endpoint         | v1.5      | 0/TBD          | Not started | -          |
+| 16. Backend Classify Endpoint         | v1.5      | 0/3            | In planning | -          |
 | 17. Frontend Batch Classification UI  | v1.5      | 0/TBD          | Not started | -          |
 | 18. Review Refinements & Tagging      | v1.5      | 0/TBD          | Not started | -          |
