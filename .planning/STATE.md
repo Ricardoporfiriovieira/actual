@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-05-01)
 
 **Core value:** Continuous improvement of Actual Budget through targeted features and integrations.
-**Current focus:** v1.5 Batch AI Auto-Categorization — roadmap created, ready to plan Phase 16.
+**Current focus:** v1.5 Batch AI Auto-Categorization — Phase 16 complete, ready to plan Phase 17 Frontend Batch Classification UI.
 
 ## Current Position
 
-Phase: Phase 16 — Backend Classify Endpoint
+Phase: Phase 17 — Frontend Batch Classification UI
 Plan: —
-Status: Roadmap defined, ready to plan
-Last activity: 2026-05-01 — Milestone v1.5 roadmap created (Phases 16-18)
+Status: Phase 16 complete, ready to discuss Phase 17
+Last activity: 2026-05-02 — Phase 16 complete (3/3 plans)
 
-[░░░░░░░░░░░░░░░░░░░░] 0% (Milestone v1.5 — 0/3 phases complete)
+[███░░░░░░░░░░░░░░░░░] 33% (Milestone v1.5 — 1/3 phases complete)
 
 ## Performance Metrics
 
@@ -55,7 +55,7 @@ _Updated after each plan completion_
 - [ ] Research loot-core rule engine API (`rules-add`, `RuleEntity`) before implementing Phase 15 create_categorization_rule tool
 - [ ] Research correct transaction update command (`transaction-update` vs `transactions-batch-update`) — confirmed: use `transactions-batch-update` for batch
 - [ ] Deferred from v1.3: PT-BR locale, Markdown rendering, R$ formatter (low priority)
-- [ ] Inspect actual-ai Handlebars prompt template before implementing Phase 16 prompt generator (BE-02)
+- [x] Inspect actual-ai Handlebars prompt template before implementing Phase 16 prompt generator (BE-02)
 
 ### Blockers/Concerns
 
@@ -70,7 +70,7 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-05-01
-Stopped at: v1.5 roadmap created — Phases 16, 17, 18 defined with full success criteria.
+Last session: 2026-05-02
+Stopped at: Phase 16 complete — classify-transactions endpoint wired, all 3 plans verified (2 overrides: off-budget FILT-01 deferred to Phase 17 frontend, sequential loop accepted for BE-03).
 Resume file: `.planning/ROADMAP.md`
-Next action: `/gsd-plan-phase 16`
+Next action: `/gsd-discuss-phase 17`

@@ -38,7 +38,7 @@ Previous milestone phases (1-7) completed. See milestone archive for details.
 
 **Milestone Goal:** Integrate actual-ai's batch classification logic into Actual Budget — a UI-triggered flow sends eligible uncategorized transactions to the LLM, returns suggestions, and lets the user review and confirm before any changes are applied.
 
-- [ ] **Phase 16: Backend Classify Endpoint** — `/ai/classify-transactions` endpoint with prompt generator, eligibility filter, and rate-limit compliance
+- [x] **Phase 16: Backend Classify Endpoint** — `/ai/classify-transactions` endpoint with prompt generator, eligibility filter, and rate-limit compliance
 - [ ] **Phase 17: Frontend Batch Classification UI** — "Classify with AI" button, progress indicator, and review modal with confirmation gate
 - [ ] **Phase 18: Review Refinements & Tagging** — New category suggestion approval, success/miss tagging in transaction notes
 
@@ -154,9 +154,9 @@ Plans:
 
 Plans:
 
-- [ ] 16-01-PLAN.md — Types (ClassifyResult, ClassifyPayload, ClassifyResponse) + TransactionFilterer class (FILT-01, FILT-02)
-- [ ] 16-02-PLAN.md — generateClassifyPrompt TypeScript function (BE-02)
-- [ ] 16-03-PLAN.md — POST /ai/classify-transactions route handler (BE-01, BE-03)
+- [x] 16-01-PLAN.md — Types (ClassifyResult, ClassifyPayload, ClassifyResponse) + TransactionFilterer class (FILT-01, FILT-02)
+- [x] 16-02-PLAN.md — generateClassifyPrompt TypeScript function (BE-02)
+- [x] 16-03-PLAN.md — POST /ai/classify-transactions route handler (BE-01, BE-03)
 
 ### Phase 17: Frontend Batch Classification UI
 
@@ -198,6 +198,6 @@ Plans:
 | 13. Backend PendingActions Plumbing   | v1.4      | 0/TBD          | Not started | -          |
 | 14. Frontend Safety Gates & Execution | v1.4      | 0/TBD          | Not started | -          |
 | 15. Write-Back Tools & System Prompt  | v1.4      | 0/TBD          | Not started | -          |
-| 16. Backend Classify Endpoint         | v1.5      | 0/3            | In planning | -          |
+| 16. Backend Classify Endpoint         | v1.5      | 3/3            | Complete    | 2026-05-02 |
 | 17. Frontend Batch Classification UI  | v1.5      | 0/TBD          | Not started | -          |
 | 18. Review Refinements & Tagging      | v1.5      | 0/TBD          | Not started | -          |
