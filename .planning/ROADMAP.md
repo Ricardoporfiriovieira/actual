@@ -170,7 +170,13 @@ Plans:
 3. After classification completes, a review modal or panel shows a table with payee, amount, and proposed category for every suggested transaction; no category change is written to the budget until the user explicitly confirms
 4. User can dismiss the review UI without applying any changes and the budget remains unmodified
 
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+
+- [ ] 17-01-PLAN.md — Classify with AI button in Header.tsx + modalsSlice type extension (FE-01, FE-03)
+- [ ] 17-02-PLAN.md — ClassifyTransactionsModal component + Modals.tsx registration (FE-02)
+
 **UI hint**: yes
 
 ### Phase 18: Review Refinements & Tagging
@@ -199,5 +205,5 @@ Plans:
 | 14. Frontend Safety Gates & Execution | v1.4      | 0/TBD          | Not started | -          |
 | 15. Write-Back Tools & System Prompt  | v1.4      | 0/TBD          | Not started | -          |
 | 16. Backend Classify Endpoint         | v1.5      | 3/3            | Complete    | 2026-05-02 |
-| 17. Frontend Batch Classification UI  | v1.5      | 0/TBD          | Not started | -          |
+| 17. Frontend Batch Classification UI  | v1.5      | 0/2            | Not started | -          |
 | 18. Review Refinements & Tagging      | v1.5      | 0/TBD          | Not started | -          |
