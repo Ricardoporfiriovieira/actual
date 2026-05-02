@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-05-01)
 
 **Core value:** Continuous improvement of Actual Budget through targeted features and integrations.
-**Current focus:** v1.5 Batch AI Auto-Categorization — Phase 16 complete, ready to plan Phase 17 Frontend Batch Classification UI.
+**Current focus:** v1.5 Batch AI Auto-Categorization — Phase 17 discussion complete, ready to plan.
 
 ## Current Position
 
 Phase: Phase 17 — Frontend Batch Classification UI
 Plan: —
-Status: Phase 16 complete, ready to discuss Phase 17
-Last activity: 2026-05-02 — Phase 16 complete (3/3 plans)
+Status: Discussion complete, ready to plan
+Last activity: 2026-05-02 — Phase 17 context discussion complete (5 decisions captured)
 
 [███░░░░░░░░░░░░░░░░░] 33% (Milestone v1.5 — 1/3 phases complete)
 
@@ -71,6 +71,6 @@ None.
 ## Session Continuity
 
 Last session: 2026-05-02
-Stopped at: Phase 16 complete — classify-transactions endpoint wired, all 3 plans verified (2 overrides: off-budget FILT-01 deferred to Phase 17 frontend, sequential loop accepted for BE-03).
-Resume file: `.planning/ROADMAP.md`
-Next action: `/gsd-discuss-phase 17`
+Stopped at: Phase 17 discussion complete — 5 decisions captured in 17-CONTEXT.md (button in account header, hidden unless opted-in, inline progress state, modal review, confirm-all with deselect).
+Resume file: `.planning/phases/17-frontend-batch-classification-ui/17-CONTEXT.md`
+Next action: `/gsd-plan-phase 17`
