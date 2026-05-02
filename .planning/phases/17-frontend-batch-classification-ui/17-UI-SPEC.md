@@ -1,10 +1,11 @@
 ---
 phase: 17
 slug: frontend-batch-classification-ui
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: 2026-05-02
+reviewed_at: 2026-05-02
 ---
 
 # Phase 17 — UI Design Contract
