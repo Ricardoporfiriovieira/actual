@@ -11,8 +11,8 @@ See: .planning/PROJECT.md (updated 2026-05-01)
 
 Phase: Phase 17 — Frontend Batch Classification UI
 Plan: —
-Status: Discussion complete, ready to plan
-Last activity: 2026-05-02 — Phase 17 context discussion complete (5 decisions captured)
+Status: Ready to execute (2 plans in 2 waves)
+Last activity: 2026-05-02 — Phase 17 plans created (17-01: button+modalsSlice, 17-02: modal+registry)
 
 [███░░░░░░░░░░░░░░░░░] 33% (Milestone v1.5 — 1/3 phases complete)
 
@@ -71,6 +71,6 @@ None.
 ## Session Continuity
 
 Last session: 2026-05-02
-Stopped at: Phase 17 discussion complete — 5 decisions captured in 17-CONTEXT.md (button in account header, hidden unless opted-in, inline progress state, modal review, confirm-all with deselect).
-Resume file: `.planning/phases/17-frontend-batch-classification-ui/17-CONTEXT.md`
-Next action: `/gsd-plan-phase 17`
+Stopped at: Phase 17 planning complete — 2 plans ready to execute (Wave 1: 17-01 button+modalsSlice, Wave 2: 17-02 ClassifyTransactionsModal+registry).
+Resume file: `.planning/phases/17-frontend-batch-classification-ui/17-01-PLAN.md`
+Next action: `/gsd-execute-phase 17`
