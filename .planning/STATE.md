@@ -2,19 +2,19 @@
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-04-26)
+See: .planning/PROJECT.md (updated 2026-05-01)
 
 **Core value:** Continuous improvement of Actual Budget through targeted features and integrations.
-**Current focus:** v1.4 Agent Write-Back & Categorization — Phase 12 complete, ready to plan Phase 13.
+**Current focus:** v1.5 Batch AI Auto-Categorization — roadmap created, ready to plan Phase 16.
 
 ## Current Position
 
-Phase: 13 (Backend PendingActions Plumbing) — Not started
+Phase: Phase 16 — Backend Classify Endpoint
 Plan: —
-Status: Phase 12 complete — ready to discuss/plan Phase 13
-Last activity: 2026-04-28 — Completed quick task 260428-ep4: Fix AI agent reporting wrong uncategorized count (context overflow)
+Status: Roadmap defined, ready to plan
+Last activity: 2026-05-01 — Milestone v1.5 roadmap created (Phases 16-18)
 
-[█████░░░░░░░░░░░░░░░] 25% (Milestone v1.4 — 1/4 phases complete)
+[░░░░░░░░░░░░░░░░░░░░] 0% (Milestone v1.5 — 0/3 phases complete)
 
 ## Performance Metrics
 
@@ -44,14 +44,18 @@ _Updated after each plan completion_
 - **pendingActions pattern:** Server accumulates write-back actions in `ActionCollector`; returns them in HTTP response body; frontend executes via loot-core `send()`. Server never mutates budget SQLite (E2EE constraint).
 - **Safety gates before execution:** SAFE-01 (UUID validation) and SAFE-02 (confirmation modal) must be implemented before INFRA-05 (frontend execution) — Phase 14 groups all four together.
 - **Batch mutations:** Use `transactions-batch-update` for categorization to avoid partial failure; `rule-add` for single rule creation (check return value for `result.error`).
+- **v1.5 classification architecture:** Frontend collects eligible transactions + budget data, POSTs to `/ai/classify-transactions`; server never opens budget SQLite (E2EE constraint preserved). Rate limiting reuses existing sync-server per-provider limiter.
+- **v1.5 filtering is backend-side:** Eligibility filter (FILT-01, FILT-02) runs on the server against the payload sent by the frontend — simpler than client-side filtering and keeps business logic centralized.
 
 ### Pending Todos
 
 - [x] Capture Phase 12 context (2026-04-26)
 - [x] Plan Phase 12: Cleanup & Types Foundation (TOOL-02, INFRA-01, INFRA-02)
+- [x] Define v1.5 roadmap (Phases 16-18)
 - [ ] Research loot-core rule engine API (`rules-add`, `RuleEntity`) before implementing Phase 15 create_categorization_rule tool
 - [ ] Research correct transaction update command (`transaction-update` vs `transactions-batch-update`) — confirmed: use `transactions-batch-update` for batch
 - [ ] Deferred from v1.3: PT-BR locale, Markdown rendering, R$ formatter (low priority)
+- [ ] Inspect actual-ai Handlebars prompt template before implementing Phase 16 prompt generator (BE-02)
 
 ### Blockers/Concerns
 
@@ -66,7 +70,7 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-04-28
-Stopped at: Phase 12 complete — `ai-actions.ts`, `action-collector.ts`, TOOL-02 cleanup all verified.
-Resume file: `.planning/phases/12-cleanup-types-foundation/12-VERIFICATION.md`
-Next action: `/gsd-discuss-phase 13` (or `/gsd-plan-phase 13` if ready to plan directly)
+Last session: 2026-05-01
+Stopped at: v1.5 roadmap created — Phases 16, 17, 18 defined with full success criteria.
+Resume file: `.planning/ROADMAP.md`
+Next action: `/gsd-plan-phase 16`

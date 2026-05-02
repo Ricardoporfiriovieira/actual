@@ -4,13 +4,23 @@
 
 Continuous improvement of Actual Budget through targeted features and integrations.
 
-## Current Milestone: v1.4 Agent Write-Back & Categorization
+## Current Milestone: v1.5 Batch AI Auto-Categorization
 
-**Goal:** Evolve the AI agent from read-only to read-write — it can categorize transactions and create automatic categorization rules inside Actual Budget.
+**Goal:** Integrar a lógica do `actual-ai` no app — um botão na UI dispara a classificação em lote de todas as transações não categorizadas usando LLM, com revisão antes de aplicar.
+
+**Target features:**
+
+- Endpoint backend `/ai/classify-transactions` que recebe transações não categorizadas + categorias/payees → retorna sugestões de categoria por transação
+- UI de classificação: botão "Classificar com IA", tabela de revisão com sugestões, confirmar/rejeitar antes de aplicar
+- Prompt adaptado do `actual-ai` (Handlebars) integrado à infraestrutura LLM existente
+- Tags nas notas: `#actual-ai` para sucesso, `#actual-ai-miss` para falha
+- Filtro de transações: ignora transferências, parents, off-budget, já marcadas
+
+## Previous Milestone: v1.4 Agent Write-Back & Categorization (In Progress)
 
 **Phase 12 complete (2026-04-28):** `categorize_transactions_auto` removed; `PendingAction`/`AgentQueryResult` types created in loot-core; `ActionCollector` class with unit tests ready for Phase 13 wiring.
 
-**Remaining features:**
+**Remaining (deferred):**
 
 - Phase 13: Wire `ActionCollector` through `processQuery()` → worker → manager → HTTP response
 - Phase 14: Frontend safety gates (UUID validation, confirmation modal, `isApplying` state) + loot-core write-back execution

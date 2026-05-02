@@ -7,6 +7,7 @@
 - ✅ **v1.2 AI Chat Working End-to-End** — Phases 6-7 (shipped)
 - 🚧 **v1.3 AI Chat Polish** — Phases 10-11 (in progress)
 - 🚧 **v1.4 Agent Write-Back & Categorization** — Phases 12-15 (in progress)
+- 🆕 **v1.5 Batch AI Auto-Categorization** — Phases 16-18 (planned)
 
 ## Phases
 
@@ -32,6 +33,14 @@ Previous milestone phases (1-7) completed. See milestone archive for details.
 - [ ] **Phase 13: Backend PendingActions Plumbing** — Thread pendingActions from agent processQuery() through worker → manager → HTTP response
 - [ ] **Phase 14: Frontend Safety Gates & Execution** — UUID validation, confirmation modal, isApplying state, and loot-core write-back execution
 - [ ] **Phase 15: Write-Back Tools & System Prompt** — Fix uncategorized filter, new categorization tools, system prompt categorization workflow
+
+### 🆕 v1.5 Batch AI Auto-Categorization
+
+**Milestone Goal:** Integrate actual-ai's batch classification logic into Actual Budget — a UI-triggered flow sends eligible uncategorized transactions to the LLM, returns suggestions, and lets the user review and confirm before any changes are applied.
+
+- [ ] **Phase 16: Backend Classify Endpoint** — `/ai/classify-transactions` endpoint with prompt generator, eligibility filter, and rate-limit compliance
+- [ ] **Phase 17: Frontend Batch Classification UI** — "Classify with AI" button, progress indicator, and review modal with confirmation gate
+- [ ] **Phase 18: Review Refinements & Tagging** — New category suggestion approval, success/miss tagging in transaction notes
 
 ## Phase Details
 
@@ -129,13 +138,60 @@ Plans:
 
 **Plans**: TBD
 
+### Phase 16: Backend Classify Endpoint
+
+**Goal**: The sync-server exposes a working `/ai/classify-transactions` endpoint that accepts frontend-provided budget data, filters eligible transactions, generates accurate category suggestions via the LLM, and respects provider rate limits
+**Depends on**: Phase 7 (v1.2 — working end-to-end AI chat; existing LLM provider infrastructure)
+**Requirements**: BE-01, BE-02, BE-03, FILT-01, FILT-02
+**Success Criteria** (what must be TRUE):
+
+1. A POST to `/ai/classify-transactions` with `{ transactions, categoryGroups, payees, rules }` returns `{ results: [{ transactionId, categoryId, categoryName }], failed: [{ transactionId, reason }] }` with HTTP 200 for a valid request
+2. Transactions that are transfers (`transfer_id` non-null), parent splits (`is_parent = true`), off-budget, starting-balance entries, payee-less, or already tagged `#actual-ai-miss` are excluded from the payload sent to the LLM and do not appear in the results
+3. The LLM receives a well-formed prompt (based on actual-ai's Handlebars template) that includes category groups, payee name, amount, type, date, and notes for each transaction; the suggested category matches an existing category from the provided list
+4. When multiple transactions are sent in a single request, the endpoint processes them without exceeding the LLM provider's rate limits — requests are batched or paced using the existing sync-server rate limiter
+
+**Plans**: TBD
+
+### Phase 17: Frontend Batch Classification UI
+
+**Goal**: Users can trigger batch classification from the transactions screen, watch progress as transactions are processed, and review all suggestions in a table before any category is written to the budget
+**Depends on**: Phase 16
+**Requirements**: FE-01, FE-02, FE-03
+**Success Criteria** (what must be TRUE):
+
+1. A "Classify with AI" button is visible on the transactions or account screen and clicking it initiates the batch classification flow against the `/ai/classify-transactions` endpoint
+2. While classification is running, a progress indicator displays the count of processed transactions out of the total (e.g., "Classifying 23 of 47...") and updates as results arrive
+3. After classification completes, a review modal or panel shows a table with payee, amount, and proposed category for every suggested transaction; no category change is written to the budget until the user explicitly confirms
+4. User can dismiss the review UI without applying any changes and the budget remains unmodified
+
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 18: Review Refinements & Tagging
+
+**Goal**: The review flow handles the edge case of unknown categories (letting users approve new category creation) and every processed transaction is tagged in its notes so future runs skip already-handled transactions
+**Depends on**: Phase 17
+**Requirements**: FE-04, TAG-01, TAG-02
+**Success Criteria** (what must be TRUE):
+
+1. When the LLM cannot match a transaction to an existing category and suggests a new category name, the review table shows that suggestion with a distinct indicator (e.g., "New: Streaming Services"); the user can approve or reject the creation before confirming
+2. After the user confirms and changes are applied, every successfully categorized transaction has `#actual-ai` appended to its notes field
+3. Every transaction the LLM could not classify has `#actual-ai-miss` appended to its notes field after confirmation; on the next classification run those transactions are excluded from the LLM payload automatically
+4. Transactions tagged `#actual-ai` or `#actual-ai-miss` are visually identifiable in the review table (tag shown inline) so the user understands what will be marked
+
+**Plans**: TBD
+**UI hint**: yes
+
 ## Progress
 
-| Phase                                 | Milestone | Plans Complete | Status      | Completed |
-| ------------------------------------- | --------- | -------------- | ----------- | --------- |
-| 10. Language & Localization           | v1.3      | 0/1            | In planning | -         |
-| 11. Chat UI Polish                    | v1.3      | 0/TBD          | Not started | -         |
+| Phase                                 | Milestone | Plans Complete | Status      | Completed  |
+| ------------------------------------- | --------- | -------------- | ----------- | ---------- |
+| 10. Language & Localization           | v1.3      | 0/1            | In planning | -          |
+| 11. Chat UI Polish                    | v1.3      | 0/TBD          | Not started | -          |
 | 12. Cleanup & Types Foundation        | v1.4      | 2/2            | Complete    | 2026-04-28 |
-| 13. Backend PendingActions Plumbing   | v1.4      | 0/TBD          | Not started | -         |
-| 14. Frontend Safety Gates & Execution | v1.4      | 0/TBD          | Not started | -         |
-| 15. Write-Back Tools & System Prompt  | v1.4      | 0/TBD          | Not started | -         |
+| 13. Backend PendingActions Plumbing   | v1.4      | 0/TBD          | Not started | -          |
+| 14. Frontend Safety Gates & Execution | v1.4      | 0/TBD          | Not started | -          |
+| 15. Write-Back Tools & System Prompt  | v1.4      | 0/TBD          | Not started | -          |
+| 16. Backend Classify Endpoint         | v1.5      | 0/TBD          | Not started | -          |
+| 17. Frontend Batch Classification UI  | v1.5      | 0/TBD          | Not started | -          |
+| 18. Review Refinements & Tagging      | v1.5      | 0/TBD          | Not started | -          |

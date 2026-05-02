@@ -1,60 +1,57 @@
-# Requirements: v1.4 Agent Write-Back & Categorization
+# Requirements: v1.5 Batch AI Auto-Categorization
 
-## Milestone v1.4 Requirements
+## Milestone v1.5 Requirements
 
-### Infrastructure
+### Backend
 
-- [x] **INFRA-01**: `PendingAction` discriminated union type and `AgentQueryResult` type defined in `packages/loot-core/src/types/ai-actions.ts`
-- [x] **INFRA-02**: `ActionCollector` class created; instantiated per-query in worker `QUERY_AGENT` handler and threaded through agent to write-back tools
-- [ ] **INFRA-03**: Agent's `processQuery()` accepts an `ActionCollector` and returns `AgentQueryResult { response, pendingActions }`
-- [ ] **INFRA-04**: Worker, manager, and `app-ai.ts` updated so `pendingActions` flows from agent result to HTTP response body
-- [ ] **INFRA-05**: Frontend `AgentSidebar` receives `pendingActions` from HTTP response and executes each via loot-core `send()`
+- [ ] **BE-01**: User can trigger batch transaction classification — POST `/ai/classify-transactions` on the sync-server accepts `{ transactions, categoryGroups, payees, rules }` and returns `{ results: [{ transactionId, categoryId, categoryName }], failed: [{ transactionId, reason }] }`
+- [ ] **BE-02**: User gets accurate category suggestions — prompt generator based on `actual-ai`'s Handlebars template (category groups, payee, amount, type, date, notes) integrated with the existing LLM provider infrastructure on sync-server
+- [ ] **BE-03**: Classification respects LLM rate limits — batch processing uses the existing sync-server rate limiter per provider so requests do not exceed provider quotas
 
-### Tools
+### Frontend
 
-- [ ] **TOOL-01**: `get_uncategorized_transactions` returns all transactions where `category` is `null` or `undefined` (fix current null/undefined filter bug)
-- [x] **TOOL-02**: `categorize_transactions_auto` removed from `tools/index.ts` and unregistered from `agent.ts` (duplicate of `classify_transaction` with wrong parameter name)
-- [ ] **TOOL-03**: `apply_category_to_transaction` tool queues a `{ type: 'categorize_transaction', transactionId, categoryId }` pendingAction; resolves payee and category names to UUIDs from in-memory budget data
-- [ ] **TOOL-04**: `create_categorization_rule` tool queues a `{ type: 'create_rule', rule: { stage: null, conditionsOp: 'and', conditions: [payee is <uuid>], actions: [set category <uuid>] } }` pendingAction
+- [ ] **FE-01**: User can start batch classification from the UI — "Classify with AI" button available on the transactions or account screen that triggers the batch classification flow
+- [ ] **FE-02**: User reviews suggestions before any changes are applied — review modal/panel shows a table with payee, amount, and proposed category for each transaction; mutations are applied only after user confirmation
+- [ ] **FE-03**: User can see classification progress — progress indicator shows how many transactions have been processed out of total (e.g., "Classifying 23 of 47...")
+- [ ] **FE-04**: User can approve new category creation — when the LLM cannot find a matching existing category, it suggests a new category name; the review screen lets the user approve its creation before applying
 
-### Safety Controls
+### Filtering
 
-- [ ] **SAFE-01**: Frontend validates `categoryId` and `transactionId` in every pendingAction against `budgetData` before calling `send()`; invalid IDs surface a human-readable error message
-- [ ] **SAFE-02**: Confirmation modal displayed when `pendingActions.length > 0`; shows each proposed change (date, payee name, current category → proposed category); mutations applied only after user confirms
-- [ ] **SAFE-03**: `isApplying` state flag added to `AgentSidebar`; input disabled during write-back phase; budget data re-fetched after all mutations complete before re-enabling input
+- [ ] **FILT-01**: Only eligible uncategorized transactions are sent for classification — filter excludes: transfers (`transfer_id` non-null), parent split transactions (`is_parent = true`), off-budget account transactions, starting balance transactions, and transactions with no `payee` and no `imported_payee`
+- [ ] **FILT-02**: Previously unclassifiable transactions are skipped — transactions already tagged `#actual-ai-miss` in notes are excluded unless the user explicitly chooses to reprocess them
 
-### System Prompt
+### Tagging
 
-- [ ] **PROMPT-01**: System prompt updated with full categorization workflow instructions: list uncategorized → group by payee → suggest categories → wait for user confirmation → apply via tools → offer to create rules for each payee
+- [ ] **TAG-01**: Successfully classified transactions are marked — `#actual-ai` is appended to the transaction notes after the category is applied
+- [ ] **TAG-02**: Unclassifiable transactions are marked — `#actual-ai-miss` is appended to the notes of transactions the LLM could not classify, preventing repeated processing
 
 ## Future Requirements (Deferred)
 
-- Duplicate rule detection before `create_categorization_rule` (check `getRulesForPayee()` first)
-- Batch historical categorization via `rule-apply-actions` after rule creation
-- `isApproximately` / `imported_payee contains` matching for Pluggy raw bank names
-- Dry-run preview using `rules-run` before applying rules
+- Web search tool for merchant lookup (ValueSerp / free DuckDuckGo) to improve LLM accuracy on unknown payees
+- Rule-based pre-classification: apply matching Actual rules before sending to LLM (reducing API calls)
+- Scheduled auto-classification (cron-based, like actual-ai's `CLASSIFICATION_SCHEDULE_CRON`)
+- Customizable prompt template via UI settings
+- "Rerun missed transactions" toggle in the classification UI
 
 ## Out of Scope
 
-- Server-side mutations via `context.send()` — E2EE constraint; server never accesses budget SQLite
-- `learnCategories: true` auto-rule inference — agent creates explicit rules intentionally
-- Multi-turn stateful confirmation sessions — frontend modal achieves safety without server session state
-- Full transactional undo groups — `transactions-batch-update` atomicity is sufficient for v1.4
+- Standalone Docker service (actual-ai approach) — integration is in-app, budget data flows from frontend
+- Server-side budget file access — E2EE constraint; server never opens budget SQLite
+- Real-time streaming classification results — batch endpoint returns all results at once
+- Auto-apply without review — user confirmation required before any mutation
 
 ## Traceability
 
 | Requirement | Phase    | Status  |
 | ----------- | -------- | ------- |
-| INFRA-01    | Phase 12 | Complete |
-| INFRA-02    | Phase 12 | Complete |
-| INFRA-03    | Phase 13 | Pending |
-| INFRA-04    | Phase 13 | Pending |
-| INFRA-05    | Phase 14 | Pending |
-| TOOL-01     | Phase 15 | Pending |
-| TOOL-02     | Phase 12 | Complete |
-| TOOL-03     | Phase 15 | Pending |
-| TOOL-04     | Phase 15 | Pending |
-| SAFE-01     | Phase 14 | Pending |
-| SAFE-02     | Phase 14 | Pending |
-| SAFE-03     | Phase 14 | Pending |
-| PROMPT-01   | Phase 15 | Pending |
+| BE-01       | Phase 16 | Pending |
+| BE-02       | Phase 16 | Pending |
+| BE-03       | Phase 16 | Pending |
+| FILT-01     | Phase 16 | Pending |
+| FILT-02     | Phase 16 | Pending |
+| FE-01       | Phase 17 | Pending |
+| FE-02       | Phase 17 | Pending |
+| FE-03       | Phase 17 | Pending |
+| FE-04       | Phase 18 | Pending |
+| TAG-01      | Phase 18 | Pending |
+| TAG-02      | Phase 18 | Pending |
