@@ -16,6 +16,20 @@ Continuous improvement of Actual Budget through targeted features and integratio
 - Tags nas notas: `#actual-ai` para sucesso, `#actual-ai-miss` para falha
 - Filtro de transações: ignora transferências, parents, off-budget, já marcadas
 
+## Next Milestone: v1.6 Automatic Transfer Detection & Classification
+
+**Goal:** Detectar automaticamente transferências entre contas próprias e pagamentos de faturas de cartão — antes de enviar para o LLM, uma etapa de detecção identifica pares de transações que são transferências (mesma valor, datas próximas) e padrões de pagamentos (PGTO CARTAO, CREDITO CARTAO), permitindo que o usuário revise e confirme antes de aplicar.
+
+**Target features:**
+
+- Detecção determinística de pares de transferência: ±3 dias, mesmo valor absoluto, uma saída e uma entrada
+- Detecção de padrões de pagamento de fatura: PGTO CARTAO, PAGAMENTO FATURA, LUIZA CRED, PGTO CARTAO CREDITO
+- Detecção de créditos de cartão: CREDITO CARTAO, DEVOLUCAO SALDO CREDOR
+- Integração no endpoint `/ai/classify-transactions`: retorna transferências detectadas separadas de transações categorizáveis
+- UI de revisão: mostra pares detectados com badge "Transferência", candidatos não pareados com opção de pareamento manual
+- Criação de pares de transferência: usa `send('transactions-batch-update')` com linking bidirecional via `transfer_id` e payee de transferência
+- Tags nas notas: `#actual-transfer` para transferências pareadas
+
 ## Previous Milestone: v1.4 Agent Write-Back & Categorization (In Progress)
 
 **Phase 12 complete (2026-04-28):** `categorize_transactions_auto` removed; `PendingAction`/`AgentQueryResult` types created in loot-core; `ActionCollector` class with unit tests ready for Phase 13 wiring.

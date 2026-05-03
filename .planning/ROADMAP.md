@@ -7,7 +7,8 @@
 - ✅ **v1.2 AI Chat Working End-to-End** — Phases 6-7 (shipped)
 - 🚧 **v1.3 AI Chat Polish** — Phases 10-11 (in progress)
 - 🚧 **v1.4 Agent Write-Back & Categorization** — Phases 12-15 (in progress)
-- 🆕 **v1.5 Batch AI Auto-Categorization** — Phases 16-18 (planned)
+- 🚧 **v1.5 Batch AI Auto-Categorization** — Phases 16-18 (in progress)
+- 🆕 **v1.6 Automatic Transfer Detection & Classification** — Phases 19-21 (planned)
 
 ## Phases
 
@@ -194,16 +195,71 @@ Plans:
 **Plans**: TBD
 **UI hint**: yes
 
+### 🆕 v1.6 Automatic Transfer Detection & Classification
+
+**Milestone Goal:** Detect inter-account transfers and card payment transfers automatically before LLM categorization — transfers are identified by deterministic matching (amount + date proximity) and payee patterns, then shown separately from categorizable transactions for user review and confirmation.
+
+- [ ] **Phase 19: Backend Transfer Detection** — Implement transfer matching (±3 days, exact amount), card payment pattern detection (PGTO CARTAO, PAGAMENTO FATURA, etc.), credit reversal detection (CREDITO CARTAO); return all detected transfers with `type: 'transfer'`
+- [ ] **Phase 20: Transfer Detection Integration** — Integrate transfer detection into `/ai/classify-transactions` endpoint; return detected transfers separately from categorizable transactions; exclude transfers from LLM payload
+- [ ] **Phase 21: Frontend Transfer Review & Pairing** — Show detected transfer pairs and unpaired candidates in review modal; allow user to confirm pairs, reject, or manually pair; apply confirmed transfers using `transactions-batch-update` with transfer payee linking
+
+### Phase 19: Backend Transfer Detection
+
+**Goal**: The backend can identify transfer pairs using deterministic matching and recognize common transfer patterns, categorizing them separately from transactions needing LLM classification
+**Depends on**: Phase 7 (v1.2 — existing LLM infrastructure)
+**Requirements**: TD-01, TD-02, TD-03, TD-04
+**Success Criteria** (what must be TRUE):
+
+1. A `TransferDetector` class exists and implements transfer pair matching: accepts a list of transactions and accounts, returns detected pairs where both transactions have same absolute amount, dates within ±3 days, opposite directions (one incoming, one outgoing), and are in different accounts
+2. Card payment patterns are detected: payee/notes containing (case-insensitive) "PGTO CARTAO", "PAGAMENTO FATURA", "LUIZA CRED", "PGTO CARTAO CREDITO" are flagged as transfer-type candidates
+3. Credit reversal patterns are detected: notes containing "CREDITO CARTAO" or "DEVOLUCAO SALDO CREDOR" on credit card accounts are flagged as credit transfer candidates
+4. All detected transfers (paired or unpaired) are returned with `type: 'transfer'` in the results; the LLM never receives these transactions as input
+
+**Plans**: TBD
+
+### Phase 20: Transfer Detection Integration
+
+**Goal**: The `/ai/classify-transactions` endpoint runs transfer detection before LLM classification and returns results categorized as transfers vs. categorizable transactions
+**Depends on**: Phase 19
+**Requirements**: BE-TRANS-01, BE-TRANS-02
+**Success Criteria** (what must be TRUE):
+
+1. The `/ai/classify-transactions` endpoint instantiates `TransferDetector`, runs it on the incoming transactions before sending to LLM, and returns a mixed result set: `{ results: [{ transactionId, type: 'transfer', suggestedPairId?: string }, { transactionId, type: 'category', categoryId, categoryName }, ...], failed: [...] }`
+2. Detected transfer pairs include `suggestedPairId` (the paired transaction ID); unpaired transfers have `type: 'transfer'` with no `suggestedPairId`
+3. Transactions with `type: 'transfer'` never reach the LLM; they are classified based on pattern matching alone
+4. Existing transfer filtering (FILT-01) remains in place — transactions already with `transfer_id` are still excluded from detection (we only detect _new_ transfers)
+
+**Plans**: TBD
+
+### Phase 21: Frontend Transfer Review & Pairing
+
+**Goal**: Users can review detected transfer pairs and unpaired candidates, approve/reject pairs, manually pair unpaired transfers, and apply confirmed transfers to the budget
+**Depends on**: Phase 20
+**Requirements**: FE-TRANS-01, FE-TRANS-02, FE-TRANS-03, FE-TRANS-04, FE-TRANS-05
+**Success Criteria** (what must be TRUE):
+
+1. The ClassifyTransactionsModal review table shows detected transfer pairs with a "Transfer" badge and both transaction rows (from → to) grouped together, with a toggle to approve/reject the pair
+2. Unpaired transfer candidates are shown separately with a "Transfer candidate" label and a dropdown allowing the user to select a paired transaction from the batch or leave unpaired (to be categorized)
+3. User can toggle off a transfer suggestion and convert it to a categorizable transaction; toggling off a pair shows both transactions in the regular category review section
+4. When user confirms, transfer pairs are applied via `send('transactions-batch-update', { updated: [...with transfer_id set bidirectionally and payee set to transfer payee...], runTransfers: true })`
+5. After transfer application, both transactions in each pair are tagged with `#actual-transfer` in notes; paired transactions no longer appear as uncategorized on the next classification run
+
+**Plans**: TBD
+**UI hint**: yes
+
 ## Progress
 
-| Phase                                 | Milestone | Plans Complete | Status      | Completed  |
-| ------------------------------------- | --------- | -------------- | ----------- | ---------- |
-| 10. Language & Localization           | v1.3      | 0/1            | In planning | -          |
-| 11. Chat UI Polish                    | v1.3      | 0/TBD          | Not started | -          |
-| 12. Cleanup & Types Foundation        | v1.4      | 2/2            | Complete    | 2026-04-28 |
-| 13. Backend PendingActions Plumbing   | v1.4      | 0/TBD          | Not started | -          |
-| 14. Frontend Safety Gates & Execution | v1.4      | 0/TBD          | Not started | -          |
-| 15. Write-Back Tools & System Prompt  | v1.4      | 0/TBD          | Not started | -          |
-| 16. Backend Classify Endpoint         | v1.5      | 3/3            | Complete    | 2026-05-02 |
-| 17. Frontend Batch Classification UI  | v1.5      | 0/2            | Not started | -          |
-| 18. Review Refinements & Tagging      | v1.5      | 0/TBD          | Not started | -          |
+| Phase                                  | Milestone | Plans Complete | Status      | Completed  |
+| -------------------------------------- | --------- | -------------- | ----------- | ---------- |
+| 10. Language & Localization            | v1.3      | 0/1            | In planning | -          |
+| 11. Chat UI Polish                     | v1.3      | 0/TBD          | Not started | -          |
+| 12. Cleanup & Types Foundation         | v1.4      | 2/2            | Complete    | 2026-04-28 |
+| 13. Backend PendingActions Plumbing    | v1.4      | 0/TBD          | Not started | -          |
+| 14. Frontend Safety Gates & Execution  | v1.4      | 0/TBD          | Not started | -          |
+| 15. Write-Back Tools & System Prompt   | v1.4      | 0/TBD          | Not started | -          |
+| 16. Backend Classify Endpoint          | v1.5      | 3/3            | Complete    | 2026-05-02 |
+| 17. Frontend Batch Classification UI   | v1.5      | 0/2            | Not started | -          |
+| 18. Review Refinements & Tagging       | v1.5      | 0/TBD          | Not started | -          |
+| 19. Backend Transfer Detection         | v1.6      | 0/TBD          | Not started | -          |
+| 20. Transfer Detection Integration     | v1.6      | 0/TBD          | Not started | -          |
+| 21. Frontend Transfer Review & Pairing | v1.6      | 0/TBD          | Not started | -          |
