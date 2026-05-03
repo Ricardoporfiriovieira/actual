@@ -88,6 +88,26 @@ const CREDIT_CARD_ACCOUNT_NAME_MARKERS = ['CREDIT', 'CARTAO'] as const;
  * counterpart, if any, lives outside the input batch.
  */
 export class TransferDetector {
+  /**
+   * Runs the full four-phase detection pipeline over `transactions`:
+   *
+   *   1. Deterministic pair matching (TD-01)
+   *   2. Card payment pattern detection (TD-02)
+   *   3. Credit reversal pattern detection (TD-03)
+   *   4. Lossless fallthrough (TD-04)
+   *
+   * Lossless contract: every transaction that survives upstream eligibility
+   * (i.e. `transfer_id` is null/undefined and `account` is present in
+   * `accounts`) appears exactly once in `transfers` with `type: 'transfer'`.
+   * Transactions whose `transfer_id` is already set, or whose `account` is
+   * not in `accounts`, are intentionally omitted from the result — they were
+   * already classified upstream and never reach the LLM (see Phase 16
+   * filterer + Plan 19-01 SUMMARY).
+   *
+   * `pairedTransactionMap` only contains entries for Phase 1 matches;
+   * pattern-detected transfers (Phases 2 and 3) and unpaired fallthroughs
+   * (Phase 4) carry no `suggestedPairId`.
+   */
   detectTransfers(
     transactions: TransactionEntity[],
     accounts: AccountEntity[],
