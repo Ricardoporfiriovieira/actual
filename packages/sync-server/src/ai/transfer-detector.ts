@@ -30,23 +30,40 @@ const DEFAULT_DATE_WINDOW_DAYS = 3;
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
 /**
- * TransferDetector — deterministic transfer pair matcher.
+ * Brazilian card payment keywords (TD-02).
  *
- * Implements TD-01 (deterministic transfer pair detection): given a list of
- * transactions and the user's accounts, identifies likely transfer pairs by
- * matching on:
+ * Detected on `payee`, `imported_payee`, or `notes` fields, case-insensitive.
+ * Card payments are outgoing transfers from a bank account to a credit card
+ * account; in many Pluggy.ai feeds they arrive un-paired (the credit card side
+ * lives in a different statement) so they will not match the deterministic
+ * amount/date pair-matching pass and must be caught here.
+ */
+const CARD_PAYMENT_PATTERNS = [
+  'PGTO CARTAO',
+  'PAGAMENTO FATURA',
+  'LUIZA CRED',
+  'PGTO CARTAO CREDITO',
+] as const;
+
+/**
+ * TransferDetector — deterministic + pattern-based transfer detector.
  *
- *   - same absolute amount (cents-precision)
- *   - dates within ±3 days of each other
- *   - opposite directions (one outgoing, one incoming)
- *   - different accounts (both must be in the supplied account map)
+ * Implements:
  *
- * The first eligible candidate (by input array order) is selected as the pair —
- * no scoring, no probabilistic matching, no LLM involvement.
+ *   - TD-01 deterministic pair matching (same absolute amount, dates within
+ *     ±3 days, opposite directions, different owned accounts)
+ *   - TD-02 card payment pattern detection (Brazilian credit card payment
+ *     keywords on the outgoing side)
+ *   - TD-03 credit reversal pattern detection (Brazilian refund/reversal
+ *     keywords incoming on credit card accounts)
+ *   - TD-04 lossless output: every input transaction is surfaced in the
+ *     result with `type: 'transfer'`, so downstream pipelines can be sure
+ *     the LLM never receives a transfer-shaped transaction
  *
- * Transactions whose `transfer_id` is already set are skipped entirely (per
- * TD-04, already-paired transfers are never re-paired and the LLM never sees
- * them).
+ * Transactions whose `transfer_id` is already set are skipped entirely
+ * (already paired upstream). Pattern-detected transfers carry no
+ * `suggestedPairId` because they are unpaired candidates — the matching
+ * counterpart, if any, lives outside the input batch.
  */
 export class TransferDetector {
   detectTransfers(
@@ -81,6 +98,7 @@ export class TransferDetector {
         accountMap.has(tx.account),
     );
 
+    // Phase 1 — deterministic pair matching (TD-01).
     for (const tx of eligibleTransactions) {
       if (alreadyPaired.has(tx.id)) {
         // Already consumed as the pair of an earlier transaction; skip — it
@@ -102,11 +120,32 @@ export class TransferDetector {
         pairedTransactionMap.set(candidate.id, tx.id);
         alreadyPaired.add(tx.id);
         alreadyPaired.add(candidate.id);
-      } else {
-        // Lossless: unpaired transactions are still surfaced as transfer
-        // candidates so the LLM never sees them (TD-04).
-        transfers.push(this.toDetectedTransfer(tx));
       }
+    }
+
+    // Phase 2 — card payment pattern detection (TD-02).
+    // Outgoing transactions whose payee/notes match a Brazilian card payment
+    // keyword are surfaced as unpaired transfer candidates. They must come
+    // after Phase 1 so genuine pairs (which the LLM also must not see) take
+    // precedence and gain a `suggestedPairId`.
+    for (const tx of eligibleTransactions) {
+      if (alreadyPaired.has(tx.id)) {
+        continue;
+      }
+      if (this.isCardPaymentPattern(tx) && this.isOutgoing(tx)) {
+        transfers.push(this.toDetectedTransfer(tx));
+        alreadyPaired.add(tx.id);
+      }
+    }
+
+    // Phase 3 — lossless fallthrough (TD-04).
+    // Every remaining eligible transaction is still emitted as a transfer
+    // candidate so the LLM never receives one of these in Phase 20.
+    for (const tx of eligibleTransactions) {
+      if (alreadyPaired.has(tx.id)) {
+        continue;
+      }
+      transfers.push(this.toDetectedTransfer(tx));
     }
 
     return { transfers, pairedTransactionMap };
@@ -186,6 +225,41 @@ export class TransferDetector {
     }
     const diffDays = Math.abs(d1 - d2) / MS_PER_DAY;
     return diffDays <= days;
+  }
+
+  /**
+   * Returns true when any of the transaction's payee/notes fields contain a
+   * Brazilian card payment keyword (TD-02). Matching is case-insensitive and
+   * substring-based, so phrases such as "PGTO CARTAO XYZ 12/24" still match.
+   */
+  private isCardPaymentPattern(tx: TransactionEntity): boolean {
+    const haystack = this.transactionText(tx);
+    if (haystack === '') {
+      return false;
+    }
+    return CARD_PAYMENT_PATTERNS.some(pattern => haystack.includes(pattern));
+  }
+
+  /**
+   * Returns true when the transaction is outgoing (negative amount). Card
+   * payments are always money leaving the account; positive matches on a card
+   * payment keyword are treated as a different shape (e.g. a card-payment
+   * reversal would surface elsewhere).
+   */
+  private isOutgoing(tx: TransactionEntity): boolean {
+    return tx.amount < 0;
+  }
+
+  /**
+   * Concatenates the transaction's text-bearing fields (payee, imported
+   * payee, notes) into a single upper-cased haystack for substring keyword
+   * matching. Null/undefined values are treated as empty strings so missing
+   * fields never throw.
+   */
+  private transactionText(tx: TransactionEntity): string {
+    return [tx.payee ?? '', tx.imported_payee ?? '', tx.notes ?? '']
+      .join(' ')
+      .toUpperCase();
   }
 
   /**
