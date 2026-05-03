@@ -215,7 +215,13 @@ Plans:
 3. Credit reversal patterns are detected: notes containing "CREDITO CARTAO" or "DEVOLUCAO SALDO CREDOR" on credit card accounts are flagged as credit transfer candidates
 4. All detected transfers (paired or unpaired) are returned with `type: 'transfer'` in the results; the LLM never receives these transactions as input
 
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+
+- [ ] 19-01-PLAN.md — TransferDetector class + deterministic pair matching (TD-01)
+- [ ] 19-02-PLAN.md — Card payment + credit reversal pattern detection (TD-02, TD-03, TD-04)
+- [ ] 19-03-PLAN.md — Comprehensive unit tests (40+ cases covering all requirements)
 
 ### Phase 20: Transfer Detection Integration
 
@@ -260,6 +266,6 @@ Plans:
 | 16. Backend Classify Endpoint          | v1.5      | 3/3            | Complete    | 2026-05-02 |
 | 17. Frontend Batch Classification UI   | v1.5      | 0/2            | Not started | -          |
 | 18. Review Refinements & Tagging       | v1.5      | 0/TBD          | Not started | -          |
-| 19. Backend Transfer Detection         | v1.6      | 0/TBD          | Not started | -          |
+| 19. Backend Transfer Detection         | v1.6      | 0/3            | In planning | -          |
 | 20. Transfer Detection Integration     | v1.6      | 0/TBD          | Not started | -          |
 | 21. Frontend Transfer Review & Pairing | v1.6      | 0/TBD          | Not started | -          |
