@@ -1,5 +1,6 @@
 import { send } from '@actual-app/core/platform/client/connection';
 import type { IntegerAmount } from '@actual-app/core/shared/util';
+import type { ClassifyResult } from '@actual-app/core/types/classify';
 import type { File } from '@actual-app/core/types/file';
 import type {
   AccountEntity,
@@ -9,6 +10,7 @@ import type {
   NewRuleEntity,
   NewUserEntity,
   NoteEntity,
+  PayeeEntity,
   RuleEntity,
   ScheduleEntity,
   TransactionEntity,
@@ -617,6 +619,15 @@ export type Modal =
       options: {
         categoryId: CategoryEntity['id'];
         templates: Template[];
+      };
+    }
+  | {
+      name: 'classify-transactions';
+      options: {
+        results: ClassifyResult[];
+        payees: PayeeEntity[];
+        categoryGroups: CategoryGroupEntity[];
+        transactions: TransactionEntity[];
       };
     };
 
