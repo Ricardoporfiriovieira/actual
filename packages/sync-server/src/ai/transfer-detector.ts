@@ -46,6 +46,28 @@ const CARD_PAYMENT_PATTERNS = [
 ] as const;
 
 /**
+ * Brazilian credit reversal keywords (TD-03).
+ *
+ * Detected on the same payee/notes fields as card payments, but only meaningful
+ * when the transaction lands on a credit card account (refunds, reversals, and
+ * credit balance returns flow through the card itself, not the funding bank).
+ */
+const CREDIT_REVERSAL_PATTERNS = [
+  'CREDITO CARTAO',
+  'DEVOLUCAO SALDO CREDOR',
+] as const;
+
+/**
+ * Heuristic markers used to identify a credit-card account by name (TD-03).
+ *
+ * Brazilian budget setups generally name card accounts with "Cartão", "Crédito",
+ * or English equivalents; lowercase comparison is intentional because the names
+ * are user-supplied. False positives are constrained downstream by also
+ * requiring an incoming amount and a reversal-keyword match.
+ */
+const CREDIT_CARD_ACCOUNT_NAME_MARKERS = ['CREDIT', 'CARTAO'] as const;
+
+/**
  * TransferDetector — deterministic + pattern-based transfer detector.
  *
  * Implements:
@@ -138,7 +160,26 @@ export class TransferDetector {
       }
     }
 
-    // Phase 3 — lossless fallthrough (TD-04).
+    // Phase 3 — credit reversal pattern detection (TD-03).
+    // Incoming transactions on credit-card accounts whose payee/notes match a
+    // reversal keyword are surfaced as unpaired transfer candidates. The
+    // account-type heuristic plus the incoming-direction check keep false
+    // positives in check (T-19-06).
+    for (const tx of eligibleTransactions) {
+      if (alreadyPaired.has(tx.id)) {
+        continue;
+      }
+      if (
+        this.isCreditCardAccount(tx.account, accountMap) &&
+        this.isCreditReversalPattern(tx) &&
+        this.isIncoming(tx)
+      ) {
+        transfers.push(this.toDetectedTransfer(tx));
+        alreadyPaired.add(tx.id);
+      }
+    }
+
+    // Phase 4 — lossless fallthrough (TD-04).
     // Every remaining eligible transaction is still emitted as a transfer
     // candidate so the LLM never receives one of these in Phase 20.
     for (const tx of eligibleTransactions) {
@@ -248,6 +289,52 @@ export class TransferDetector {
    */
   private isOutgoing(tx: TransactionEntity): boolean {
     return tx.amount < 0;
+  }
+
+  /**
+   * Returns true when the transaction is incoming (positive amount). Credit
+   * reversals are always money entering the credit-card account.
+   */
+  private isIncoming(tx: TransactionEntity): boolean {
+    return tx.amount > 0;
+  }
+
+  /**
+   * Returns true when any of the transaction's payee/notes fields contain a
+   * Brazilian credit reversal keyword (TD-03). Caller must additionally
+   * confirm the transaction is incoming on a credit-card account before
+   * treating the match as a reversal.
+   */
+  private isCreditReversalPattern(tx: TransactionEntity): boolean {
+    const haystack = this.transactionText(tx);
+    if (haystack === '') {
+      return false;
+    }
+    return CREDIT_REVERSAL_PATTERNS.some(pattern => haystack.includes(pattern));
+  }
+
+  /**
+   * Returns true when the account referenced by `accountId` looks like a
+   * credit-card account based on its name. Heuristic only — names containing
+   * "credit" or "cartao" (case-insensitive) qualify. Mitigated against false
+   * positives (T-19-06) by requiring callers to pair this with a reversal
+   * keyword and an incoming amount.
+   *
+   * Returns false when the account is not present in the map (off-budget or
+   * unknown accounts cannot host reversals from the user's perspective).
+   */
+  private isCreditCardAccount(
+    accountId: string,
+    accountMap: Map<string, AccountEntity>,
+  ): boolean {
+    const account = accountMap.get(accountId);
+    if (!account) {
+      return false;
+    }
+    const name = account.name.toUpperCase();
+    return CREDIT_CARD_ACCOUNT_NAME_MARKERS.some(marker =>
+      name.includes(marker),
+    );
   }
 
   /**
