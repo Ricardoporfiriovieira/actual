@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import { Dialog, DialogTrigger } from 'react-aria-components';
 import { useHotkeys } from 'react-hotkeys-hook';
@@ -27,9 +27,13 @@ import { theme } from '@actual-app/components/theme';
 import { Tooltip } from '@actual-app/components/tooltip';
 import { View } from '@actual-app/components/view';
 import { tsToRelativeTime } from '@actual-app/core/shared/util';
+import type { ClassifyResponse } from '@actual-app/core/types/classify';
 import type {
   AccountEntity,
+  CategoryGroupEntity,
+  PayeeEntity,
   RuleConditionEntity,
+  RuleEntity,
   TransactionEntity,
   TransactionFilterEntity,
 } from '@actual-app/core/types/models';
@@ -41,6 +45,7 @@ import { FilterButton } from '#components/filters/FiltersMenu';
 import { FiltersStack } from '#components/filters/FiltersStack';
 import type { SavedFilter } from '#components/filters/SavedFilterMenuButton';
 import { NotesButton } from '#components/NotesButton';
+import { useServerURL } from '#components/ServerContext';
 import { SelectedTransactionsButton } from '#components/transactions/SelectedTransactionsButton';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useLocale } from '#hooks/useLocale';
@@ -48,6 +53,9 @@ import { useLocalPref } from '#hooks/useLocalPref';
 import { useSplitsExpanded } from '#hooks/useSplitsExpanded';
 import { useSyncedPref } from '#hooks/useSyncedPref';
 import { useSyncServerStatus } from '#hooks/useSyncServerStatus';
+import { pushModal } from '#modals/modalsSlice';
+import { useDispatch } from '#redux';
+import { getActualToken } from '#util/actualToken';
 
 import type { TableRef } from './Account';
 import { Balances } from './Balance';
@@ -67,6 +75,9 @@ type AccountHeaderProps = {
   failedAccounts: AccountSyncSidebarProps['failedAccounts'];
   accounts: AccountEntity[];
   transactions: TransactionEntity[];
+  categoryGroups: CategoryGroupEntity[];
+  payees: PayeeEntity[];
+  rules: RuleEntity[];
   showBalances: boolean;
   showExtraBalances: boolean;
   showCleared: boolean;
@@ -143,6 +154,9 @@ export function AccountHeader({
   failedAccounts,
   accounts,
   transactions,
+  categoryGroups,
+  payees,
+  rules,
   showBalances,
   showExtraBalances,
   showCleared,
@@ -189,6 +203,32 @@ export function AccountHeader({
   onMergeTransactions,
 }: AccountHeaderProps) {
   const { t } = useTranslation();
+
+  const dispatch = useDispatch();
+  const serverUrl = useServerURL();
+  const [aiOptedIn, setAiOptedIn] = useState(false);
+  const [classifying, setClassifying] = useState(false);
+  const [classifyingTotal, setClassifyingTotal] = useState(0);
+  const [classifyError, setClassifyError] = useState<string | null>(null);
+
+  // Check opt-in status on mount
+  useEffect(() => {
+    if (!serverUrl) return;
+    void (async () => {
+      try {
+        const token = await getActualToken();
+        const res = await fetch(`${serverUrl}/ai/opt-in-status`, {
+          headers: { 'x-actual-token': token ?? '' },
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { optIn: boolean };
+          setAiOptedIn(!!data.optIn);
+        }
+      } catch {
+        // server unavailable — button stays hidden
+      }
+    })();
+  }, [serverUrl]);
 
   const [reconcileOpen, setReconcileOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -274,6 +314,74 @@ export function AccountHeader({
     },
     [onSync],
   );
+
+  const onClassify = async () => {
+    if (!serverUrl || classifying) return;
+
+    // D-06: filter off-budget transactions before building payload
+    const eligibleTransactions = transactions.filter(tx => {
+      const txAccount = accounts.find(a => a.id === tx.account);
+      return txAccount && txAccount.offbudget !== 1;
+    });
+
+    setClassifying(true);
+    setClassifyingTotal(eligibleTransactions.length);
+    setClassifyError(null);
+
+    try {
+      const token = await getActualToken();
+      const response = await fetch(`${serverUrl}/ai/classify-transactions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-actual-token': token ?? '',
+        },
+        body: JSON.stringify({
+          transactions: eligibleTransactions,
+          categoryGroups,
+          payees,
+          rules,
+        }),
+      });
+
+      if (!response.ok) {
+        const status = response.status;
+        if (status === 403) {
+          setClassifyError(
+            t('AI classification is not enabled for your account.'),
+          );
+        } else if (status === 503) {
+          setClassifyError(
+            t('AI is not configured. Add an API key in Settings.'),
+          );
+        } else {
+          setClassifyError(t('Classification failed. Please try again.'));
+        }
+        setTimeout(() => setClassifyError(null), 4000);
+        return;
+      }
+
+      const data = (await response.json()) as ClassifyResponse;
+      dispatch(
+        pushModal({
+          modal: {
+            name: 'classify-transactions',
+            options: {
+              results: data.results,
+              payees,
+              categoryGroups,
+              transactions: eligibleTransactions,
+            },
+          },
+        }),
+      );
+    } catch {
+      setClassifyError(t('Could not reach the server. Check your connection.'));
+      setTimeout(() => setClassifyError(null), 4000);
+    } finally {
+      setClassifying(false);
+    }
+  };
 
   return (
     <>
@@ -364,6 +472,25 @@ export function AccountHeader({
                 style={{ marginRight: 4 }}
               />{' '}
               <Trans>Import</Trans>
+            </Button>
+          )}
+
+          {aiOptedIn && account && !account.closed && (
+            <Button
+              variant="bare"
+              isDisabled={classifying}
+              aria-label={t('Classify with AI')}
+              onPress={() => {
+                void onClassify();
+              }}
+            >
+              {classifying ? (
+                t('Classifying {{ total }} transactions…', {
+                  total: classifyingTotal,
+                })
+              ) : (
+                <Trans>Classify with AI</Trans>
+              )}
             </Button>
           )}
 
@@ -572,6 +699,11 @@ export function AccountHeader({
             </View>
           )}
         </SpaceBetween>
+        {classifyError && (
+          <View style={{ color: theme.errorText, fontSize: 12, marginTop: 4 }}>
+            {classifyError}
+          </View>
+        )}
         {filterConditions?.length > 0 && (
           <FiltersStack
             conditions={filterConditions}

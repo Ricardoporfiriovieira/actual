@@ -1793,6 +1793,9 @@ class AccountInternal extends PureComponent<
                 failedAccounts={failedAccounts}
                 accounts={accounts}
                 transactions={transactions}
+                categoryGroups={categoryGroups}
+                payees={payees}
+                rules={[]}
                 showBalances={showBalances ?? false}
                 showExtraBalances={showExtraBalances ?? false}
                 showCleared={showCleared ?? false}
