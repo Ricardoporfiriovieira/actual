@@ -2,19 +2,19 @@
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-05-03)
+See: .planning/PROJECT.md (updated 2026-05-04)
 
 **Core value:** Continuous improvement of Actual Budget through targeted features and integrations.
-**Current focus:** v1.6 Automatic Transfer Detection — Phase 19 complete (TransferDetector built + 56 tests); Phase 20 next (endpoint integration).
+**Current focus:** v1.7 AI Rule Assistant — defining requirements and roadmap.
 
 ## Current Position
 
-Phase: Phase 20 — Transfer Detection Integration
+Phase: Not started (defining requirements)
 Plan: —
-Status: Ready to plan (Phase 19 complete)
-Last activity: 2026-05-04 — Phase 19 complete: TransferDetector with deterministic pairing (TD-01), card payment detection (TD-02), credit reversal detection (TD-03), lossless output (TD-04), 56 unit tests
+Status: Defining requirements
+Last activity: 2026-05-04 — Milestone v1.7 AI Rule Assistant started
 
-[██████░░░░░░░░░░░░░░] 33% (Milestone v1.6 — 1/3 phases complete)
+[░░░░░░░░░░░░░░░░░░░░] 0% (Milestone v1.7 — 0 phases complete)
 
 ## Performance Metrics
 

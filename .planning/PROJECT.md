@@ -4,19 +4,21 @@
 
 Continuous improvement of Actual Budget through targeted features and integrations.
 
-## Current Milestone: v1.5 Batch AI Auto-Categorization
+## Current Milestone: v1.7 AI Rule Assistant
 
-**Goal:** Integrar a lógica do `actual-ai` no app — um botão na UI dispara a classificação em lote de todas as transações não categorizadas usando LLM, com revisão antes de aplicar.
+**Goal:** Permitir que o usuário peça ao agente de IA para visualizar, sugerir, criar e editar rules de categorização no Actual Budget — usando o mesmo fluxo de confirmação via pendingAction da categorização.
 
 **Target features:**
 
-- Endpoint backend `/ai/classify-transactions` que recebe transações não categorizadas + categorias/payees → retorna sugestões de categoria por transação
-- UI de classificação: botão "Classificar com IA", tabela de revisão com sugestões, confirmar/rejeitar antes de aplicar
-- Prompt adaptado do `actual-ai` (Handlebars) integrado à infraestrutura LLM existente
-- Tags nas notas: `#actual-ai` para sucesso, `#actual-ai-miss` para falha
-- Filtro de transações: ignora transferências, parents, off-budget, já marcadas
+- `list_rules` tool — lista rules existentes com nomes legíveis (payee/categoria, sem UUIDs)
+- `suggest_rules_for_uncategorized` tool — agrupa transações não categorizadas por payee e propõe rules
+- `create_rule` tool — enfileira pendingAction `create_rule`; frontend executa via `send('rules-add', rule)`
+- `update_rule` tool — enfileira pendingAction `update_rule`; frontend executa via `send('rule-update', ...)`
+- Frontend: handlers para novos tipos de pendingAction no AgentSidebar; envio de `rules` no `budgetData`
+- Worker: mapeia `rules-get` no contexto de dados de budget em memória
+- System prompt: fluxo de gerenciamento de rules, regras de negócio (seleção de estágio, dedup, preferência `is` vs `contains`)
 
-## Next Milestone: v1.6 Automatic Transfer Detection & Classification
+## Previous Milestone: v1.6 Automatic Transfer Detection & Classification (In Progress)
 
 **Goal:** Detectar automaticamente transferências entre contas próprias e pagamentos de faturas de cartão — antes de enviar para o LLM, uma etapa de detecção identifica pares de transações que são transferências (mesma valor, datas próximas) e padrões de pagamentos (PGTO CARTAO, CREDITO CARTAO), permitindo que o usuário revise e confirme antes de aplicar.
 
