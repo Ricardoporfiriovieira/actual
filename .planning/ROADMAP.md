@@ -199,7 +199,7 @@ Plans:
 
 **Milestone Goal:** Detect inter-account transfers and card payment transfers automatically before LLM categorization — transfers are identified by deterministic matching (amount + date proximity) and payee patterns, then shown separately from categorizable transactions for user review and confirmation.
 
-- [ ] **Phase 19: Backend Transfer Detection** — Implement transfer matching (±3 days, exact amount), card payment pattern detection (PGTO CARTAO, PAGAMENTO FATURA, etc.), credit reversal detection (CREDITO CARTAO); return all detected transfers with `type: 'transfer'`
+- [x] **Phase 19: Backend Transfer Detection** — Implement transfer matching (±3 days, exact amount), card payment pattern detection (PGTO CARTAO, PAGAMENTO FATURA, etc.), credit reversal detection (CREDITO CARTAO); return all detected transfers with `type: 'transfer'` ✓ 2026-05-04
 - [ ] **Phase 20: Transfer Detection Integration** — Integrate transfer detection into `/ai/classify-transactions` endpoint; return detected transfers separately from categorizable transactions; exclude transfers from LLM payload
 - [ ] **Phase 21: Frontend Transfer Review & Pairing** — Show detected transfer pairs and unpaired candidates in review modal; allow user to confirm pairs, reject, or manually pair; apply confirmed transfers using `transactions-batch-update` with transfer payee linking
 
@@ -219,9 +219,9 @@ Plans:
 
 Plans:
 
-- [ ] 19-01-PLAN.md — TransferDetector class + deterministic pair matching (TD-01)
-- [ ] 19-02-PLAN.md — Card payment + credit reversal pattern detection (TD-02, TD-03, TD-04)
-- [ ] 19-03-PLAN.md — Comprehensive unit tests (40+ cases covering all requirements)
+- [x] 19-01-PLAN.md — TransferDetector class + deterministic pair matching (TD-01)
+- [x] 19-02-PLAN.md — Card payment + credit reversal pattern detection (TD-02, TD-03, TD-04)
+- [x] 19-03-PLAN.md — Comprehensive unit tests (40+ cases covering all requirements)
 
 ### Phase 20: Transfer Detection Integration
 

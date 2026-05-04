@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-05-03)
 
 **Core value:** Continuous improvement of Actual Budget through targeted features and integrations.
-**Current focus:** v1.5 Batch AI Auto-Categorization — Phase 17-18 remaining; v1.6 Automatic Transfer Detection newly scoped.
+**Current focus:** v1.6 Automatic Transfer Detection — Phase 19 complete (TransferDetector built + 56 tests); Phase 20 next (endpoint integration).
 
 ## Current Position
 
-Phase: Phase 17 — Frontend Batch Classification UI
+Phase: Phase 20 — Transfer Detection Integration
 Plan: —
-Status: Ready to execute (2 plans in 2 waves)
-Last activity: 2026-05-03 — v1.6 milestone scoped with research; ready for Phase 17 execution and Phase 19 planning
+Status: Ready to plan (Phase 19 complete)
+Last activity: 2026-05-04 — Phase 19 complete: TransferDetector with deterministic pairing (TD-01), card payment detection (TD-02), credit reversal detection (TD-03), lossless output (TD-04), 56 unit tests
 
-[███░░░░░░░░░░░░░░░░░] 33% (Milestone v1.5 — 1/3 phases complete)
+[██████░░░░░░░░░░░░░░] 33% (Milestone v1.6 — 1/3 phases complete)
 
 ## Performance Metrics
 
