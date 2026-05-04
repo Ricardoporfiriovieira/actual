@@ -101,6 +101,6 @@ None.
 ## Session Continuity
 
 Last session: 2026-05-04
-Stopped at: v1.7 roadmap created — Phase 22 (Rule Data Plumbing) and Phase 23 (Rule Management Tools) defined.
-Resume file: `.planning/ROADMAP.md`
+Stopped at: Phase 22 context gathered — pendingActions pipeline scope, rule type widening, UpdateRuleAction shape, and confirmation UX decided.
+Resume file: `.planning/phases/22-rule-data-plumbing/22-CONTEXT.md`
 Next action: `/gsd-plan-phase 22`
