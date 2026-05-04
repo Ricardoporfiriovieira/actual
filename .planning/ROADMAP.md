@@ -9,6 +9,7 @@
 - 🚧 **v1.4 Agent Write-Back & Categorization** — Phases 12-15 (in progress)
 - 🚧 **v1.5 Batch AI Auto-Categorization** — Phases 16-18 (in progress)
 - 🆕 **v1.6 Automatic Transfer Detection & Classification** — Phases 19-21 (planned)
+- 🆕 **v1.7 AI Rule Assistant** — Phases 22-23 (planned)
 
 ## Phases
 
@@ -253,6 +254,41 @@ Plans:
 **Plans**: TBD
 **UI hint**: yes
 
+### 🆕 v1.7 AI Rule Assistant
+
+**Milestone Goal:** Give the AI agent full rule management capability — it can list existing rules, suggest rules based on uncategorized transaction patterns, create new rules, and update existing rules, all with user confirmation before any mutation is applied.
+
+- [ ] **Phase 22: Rule Data Plumbing** — Rules flow from frontend to agent context; PendingAction type supports `create_rule` and `update_rule` variants; AgentSidebar executes rule mutations after confirmation
+- [ ] **Phase 23: Rule Management Tools** — Four working rule tools (`list_rules`, `suggest_rules_for_uncategorized`, `create_rule`, `update_rule`) and an updated system prompt that teaches the full rule management workflow
+
+### Phase 22: Rule Data Plumbing
+
+**Goal**: The infrastructure for rule mutations is in place — rules flow from frontend to agent context, PendingAction type supports rule variants, and AgentSidebar executes rule mutations after user confirmation
+**Depends on**: Phase 14 (Frontend Safety Gates & Execution — confirmation gate infrastructure)
+**Requirements**: RULE-DATA-01, RULE-TYPES-01, RULE-FE-01
+**Success Criteria** (what must be TRUE):
+
+1. AgentSidebar fetches rules via `send('rules-get')` and includes them in `budgetData`; worker maps `rules-get` in the in-memory context so tools can read rules without opening budget SQLite
+2. `PendingAction` type in `ai-actions.ts` has a `create_rule` variant (with full RuleEntity-compatible structure: stage, conditionsOp, conditions, actions) and an `update_rule` variant (ruleId + changes object); TypeScript compiles with no new errors
+3. AgentSidebar `case 'create_rule': await send('rules-add', action.rule)` and `case 'update_rule': await send('rule-update', ...)` are wired and only execute after user confirmation (same gate as existing categorization pendingActions)
+
+**Plans**: TBD
+
+### Phase 23: Rule Management Tools
+
+**Goal**: The agent has four working rule tools and an updated system prompt that teaches the full rule management workflow
+**Depends on**: Phase 22
+**Requirements**: RULE-01, RULE-02, RULE-03, RULE-04, RULE-PROMPT-01
+**Success Criteria** (what must be TRUE):
+
+1. `list_rules` tool returns all rules from `context.send('rules-get')` with payee/category UUIDs resolved to readable names; calling it from the agent chat returns a human-readable summary with no raw UUIDs
+2. `suggest_rules_for_uncategorized` tool groups uncategorized transactions by payee and returns suggestions with payee name, suggested category (from existing categories), transaction count, and sample transaction
+3. `create_rule` tool queues a `create_rule` pendingAction with stage, conditionsOp, conditions[], and actions[] validated against the budget data; calling it with an unknown category UUID returns a structured error
+4. `update_rule` tool queues an `update_rule` pendingAction with the target ruleId and updated actions; calling it with an unknown ruleId returns a structured error
+5. The system prompt teaches the agent: list rules before suggesting, explain rules in plain language before creating, check for duplicates, stage guidance (null for categorization, pre for payee rename), and condition guidance (is for exact payees, contains for variable suffixes)
+
+**Plans**: TBD
+
 ## Progress
 
 | Phase                                  | Milestone | Plans Complete | Status      | Completed  |
@@ -269,3 +305,5 @@ Plans:
 | 19. Backend Transfer Detection         | v1.6      | 0/3            | In planning | -          |
 | 20. Transfer Detection Integration     | v1.6      | 0/TBD          | Not started | -          |
 | 21. Frontend Transfer Review & Pairing | v1.6      | 0/TBD          | Not started | -          |
+| 22. Rule Data Plumbing                 | v1.7      | 0/TBD          | Not started | -          |
+| 23. Rule Management Tools              | v1.7      | 0/TBD          | Not started | -          |

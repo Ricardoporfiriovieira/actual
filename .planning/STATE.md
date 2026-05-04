@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-05-04)
 
 **Core value:** Continuous improvement of Actual Budget through targeted features and integrations.
-**Current focus:** v1.7 AI Rule Assistant — defining requirements and roadmap.
+**Current focus:** v1.7 AI Rule Assistant — Phase 22 (Rule Data Plumbing) is next.
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 22 — Rule Data Plumbing
 Plan: —
-Status: Defining requirements
-Last activity: 2026-05-04 — Milestone v1.7 AI Rule Assistant started
+Status: Not started
+Last activity: 2026-05-04 — Milestone v1.7 AI Rule Assistant roadmap created (2 phases)
 
-[░░░░░░░░░░░░░░░░░░░░] 0% (Milestone v1.7 — 0 phases complete)
+[░░░░░░░░░░░░░░░░░░░░] 0% (Milestone v1.7 — 0/2 phases complete)
 
 ## Performance Metrics
 
@@ -80,11 +80,12 @@ _Updated after each plan completion_
 - [x] Plan Phase 12: Cleanup & Types Foundation (TOOL-02, INFRA-01, INFRA-02)
 - [x] Define v1.5 roadmap (Phases 16-18)
 - [x] Research loot-core transfer mechanism before scoping v1.6 (2026-05-03)
-- [ ] Research loot-core rule engine API (`rules-add`, `RuleEntity`) before implementing Phase 15 create_categorization_rule tool
+- [x] Define v1.7 roadmap (Phases 22-23)
+- [ ] Research loot-core rule engine API (`rules-add`, `RuleEntity`) before implementing Phase 22 Rule Data Plumbing
 - [ ] Research correct transaction update command (`transaction-update` vs `transactions-batch-update`) — confirmed: use `transactions-batch-update` for batch
 - [ ] Deferred from v1.3: PT-BR locale, Markdown rendering, R$ formatter (low priority)
 - [x] Inspect actual-ai Handlebars prompt template before implementing Phase 16 prompt generator (BE-02)
-- [ ] Plan Phase 19: Backend Transfer Detection (TD-01—TD-04)
+- [ ] Plan Phase 22: Rule Data Plumbing (RULE-DATA-01, RULE-TYPES-01, RULE-FE-01)
 
 ### Blockers/Concerns
 
@@ -99,7 +100,7 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-05-02
-Stopped at: Phase 17 planning complete — 2 plans ready to execute (Wave 1: 17-01 button+modalsSlice, Wave 2: 17-02 ClassifyTransactionsModal+registry).
-Resume file: `.planning/phases/17-frontend-batch-classification-ui/17-01-PLAN.md`
-Next action: `/gsd-execute-phase 17`
+Last session: 2026-05-04
+Stopped at: v1.7 roadmap created — Phase 22 (Rule Data Plumbing) and Phase 23 (Rule Management Tools) defined.
+Resume file: `.planning/ROADMAP.md`
+Next action: `/gsd-plan-phase 22`
