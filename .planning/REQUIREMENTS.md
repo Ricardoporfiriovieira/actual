@@ -54,6 +54,32 @@
 
 ---
 
+---
+
+## Milestone v1.7 Requirements (New)
+
+### Backend Agent Tools
+
+- [ ] **RULE-01**: User can list existing rules via the AI agent — `list_rules` tool returns all rules with payee/category UUIDs resolved to human-readable names; stage, conditionsOp, conditions, and actions are included; no raw UUIDs exposed to the user
+- [ ] **RULE-02**: User can get rule suggestions based on uncategorized transactions — `suggest_rules_for_uncategorized` tool groups uncategorized transactions by payee and returns suggested rules per group with payee name, suggested category, transaction count, and sample transactions
+- [ ] **RULE-03**: User can create a categorization rule via the AI agent — `create_rule` tool accepts stage (`pre` | `null` | `post`), conditionsOp, conditions array, and actions array; queues a `create_rule` pendingAction that the frontend applies via `send('rules-add', rule)` after user confirmation
+- [ ] **RULE-04**: User can update an existing rule's actions via the AI agent — `update_rule` tool accepts ruleId and updated actions; queues an `update_rule` pendingAction that the frontend applies via `send('rule-update', { id: ruleId, ...changes })` after user confirmation
+
+### Data Wiring
+
+- [ ] **RULE-DATA-01**: Rules data flows from frontend to agent context — AgentSidebar fetches rules via `send('rules-get')` and includes them in `budgetData`; worker maps the `rules-get` call in the in-memory context so agent tools can access rules without opening the budget SQLite file
+
+### Types & Frontend Execution
+
+- [ ] **RULE-TYPES-01**: `PendingAction` discriminated union supports `create_rule` and `update_rule` variants — `create_rule` includes full rule structure (stage, conditionsOp, conditions, actions); `update_rule` includes ruleId and changes object
+- [ ] **RULE-FE-01**: AgentSidebar handles `create_rule` and `update_rule` pendingAction types — mutations are executed via loot-core `send()` (rules-add / rule-update) only after user explicit confirmation, using the same gate as the existing categorization write-back flow
+
+### System Prompt
+
+- [ ] **RULE-PROMPT-01**: The AI agent understands the full rule management workflow — system prompt includes: list rules before suggesting, explain each proposed rule in plain language before creating, check for duplicates with `list_rules`, stage selection guidance (categorization → `null`, payee rename → `pre`), condition type guidance (prefer `is` for known payees, `contains` for variable-suffix payees like `AMAZON.COM*XXXXXX`)
+
+---
+
 ## Future Requirements (Deferred)
 
 - Web search tool for merchant lookup (ValueSerp / free DuckDuckGo) to improve LLM accuracy on unknown payees
@@ -73,27 +99,35 @@
 
 ## Traceability
 
-| Requirement | Phase | Milestone | Status  |
-| ----------- | ----- | --------- | ------- |
-| BE-01       | 16    | v1.5      | Pending |
-| BE-02       | 16    | v1.5      | Pending |
-| BE-03       | 16    | v1.5      | Pending |
-| FILT-01     | 16    | v1.5      | Pending |
-| FILT-02     | 16    | v1.5      | Pending |
-| FE-01       | 17    | v1.5      | Pending |
-| FE-02       | 17    | v1.5      | Pending |
-| FE-03       | 17    | v1.5      | Pending |
-| FE-04       | 18    | v1.5      | Pending |
-| TAG-01      | 18    | v1.5      | Pending |
-| TAG-02      | 18    | v1.5      | Pending |
-| TD-01       | 19    | v1.6      | Pending |
-| TD-02       | 19    | v1.6      | Pending |
-| TD-03       | 19    | v1.6      | Pending |
-| TD-04       | 19    | v1.6      | Pending |
-| BE-TRANS-01 | 20    | v1.6      | Pending |
-| BE-TRANS-02 | 20    | v1.6      | Pending |
-| FE-TRANS-01 | 21    | v1.6      | Pending |
-| FE-TRANS-02 | 21    | v1.6      | Pending |
-| FE-TRANS-03 | 21    | v1.6      | Pending |
-| FE-TRANS-04 | 21    | v1.6      | Pending |
-| FE-TRANS-05 | 21    | v1.6      | Pending |
+| Requirement    | Phase | Milestone | Status  |
+| -------------- | ----- | --------- | ------- |
+| BE-01          | 16    | v1.5      | Pending |
+| BE-02          | 16    | v1.5      | Pending |
+| BE-03          | 16    | v1.5      | Pending |
+| FILT-01        | 16    | v1.5      | Pending |
+| FILT-02        | 16    | v1.5      | Pending |
+| FE-01          | 17    | v1.5      | Pending |
+| FE-02          | 17    | v1.5      | Pending |
+| FE-03          | 17    | v1.5      | Pending |
+| FE-04          | 18    | v1.5      | Pending |
+| TAG-01         | 18    | v1.5      | Pending |
+| TAG-02         | 18    | v1.5      | Pending |
+| TD-01          | 19    | v1.6      | Pending |
+| TD-02          | 19    | v1.6      | Pending |
+| TD-03          | 19    | v1.6      | Pending |
+| TD-04          | 19    | v1.6      | Pending |
+| BE-TRANS-01    | 20    | v1.6      | Pending |
+| BE-TRANS-02    | 20    | v1.6      | Pending |
+| FE-TRANS-01    | 21    | v1.6      | Pending |
+| FE-TRANS-02    | 21    | v1.6      | Pending |
+| FE-TRANS-03    | 21    | v1.6      | Pending |
+| FE-TRANS-04    | 21    | v1.6      | Pending |
+| FE-TRANS-05    | 21    | v1.6      | Pending |
+| RULE-DATA-01   | 22    | v1.7      | Pending |
+| RULE-TYPES-01  | 22    | v1.7      | Pending |
+| RULE-FE-01     | 22    | v1.7      | Pending |
+| RULE-01        | 23    | v1.7      | Pending |
+| RULE-02        | 23    | v1.7      | Pending |
+| RULE-03        | 23    | v1.7      | Pending |
+| RULE-04        | 23    | v1.7      | Pending |
+| RULE-PROMPT-01 | 23    | v1.7      | Pending |
