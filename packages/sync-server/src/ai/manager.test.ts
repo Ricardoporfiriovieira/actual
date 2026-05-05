@@ -98,6 +98,7 @@ describe('AIWorkerManager', () => {
           transactions: [],
           accounts: [],
           categories: [],
+          rules: [],
           payees: [],
           accountBalances: {},
         },
