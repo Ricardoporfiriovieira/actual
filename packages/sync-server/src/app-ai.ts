@@ -1,3 +1,4 @@
+import type { AgentQueryResult } from '@actual-app/core/types/ai-actions';
 import type {
   ClassifyPayload,
   ClassifyResponse,
@@ -10,7 +11,14 @@ import { getAccountDb } from './account-db.js';
 import { generateClassifyPrompt } from './ai/classify-prompt.js';
 import * as historyService from './ai/history-service.js';
 import { AIWorkerManager } from './ai/manager.js';
-import { getModelWithFallback } from './ai/providers.js';
+import {
+  type ActiveProvider,
+  DEFAULT_CLAUDE_MODEL,
+  DEFAULT_GEMINI_MODEL,
+  CLAUDE_MODELS,
+  GEMINI_MODELS,
+  getModelWithFallback,
+} from './ai/providers.js';
 import { TransactionFilterer } from './ai/transaction-filterer.js';
 import { SecretName, secretsService } from './services/secrets-service.js';
 import { validateSession } from './util/validate-user.js';
@@ -52,6 +60,17 @@ handlers.post('/set-key', (async (req: Request, res: Response) => {
   res.status(200).send({ success: true });
 }) as unknown as RequestHandler);
 
+handlers.get('/opt-in-status', ((req: Request, res: Response) => {
+  const userId = ensureAuth(req, res);
+  if (!userId) return;
+
+  const user = db.first('SELECT ai_opt_in FROM users WHERE id = ?', [userId]);
+  res
+    .set('Cache-Control', 'no-store')
+    .status(200)
+    .send({ optIn: user?.ai_opt_in === 1 });
+}) as unknown as RequestHandler);
+
 handlers.post('/opt-in', (async (req: Request, res: Response) => {
   const userId = ensureAuth(req, res);
   if (!userId) return;
@@ -61,6 +80,47 @@ handlers.post('/opt-in', (async (req: Request, res: Response) => {
     optIn ? 1 : 0,
     userId,
   ]);
+  res.status(200).send({ success: true });
+}) as unknown as RequestHandler);
+
+handlers.get('/provider-config', (async (req: Request, res: Response) => {
+  const userId = ensureAuth(req, res);
+  if (!userId) return;
+
+  const [activeProvider, geminiModel, claudeModel] = await Promise.all([
+    secretsService.get(SecretName.ai_active_provider),
+    secretsService.get(SecretName.ai_gemini_model),
+    secretsService.get(SecretName.ai_claude_model),
+  ]);
+
+  res.set('Cache-Control', 'no-store').status(200).send({
+    activeProvider: (activeProvider ?? 'auto') as ActiveProvider,
+    geminiModel: geminiModel ?? DEFAULT_GEMINI_MODEL,
+    claudeModel: claudeModel ?? DEFAULT_CLAUDE_MODEL,
+    availableGeminiModels: GEMINI_MODELS,
+    availableClaudeModels: CLAUDE_MODELS,
+  });
+}) as unknown as RequestHandler);
+
+handlers.post('/provider-config', (async (req: Request, res: Response) => {
+  const userId = ensureAuth(req, res);
+  if (!userId) return;
+
+  const { activeProvider, geminiModel, claudeModel } = req.body as {
+    activeProvider?: string;
+    geminiModel?: string;
+    claudeModel?: string;
+  };
+
+  await Promise.all([
+    activeProvider !== undefined &&
+      secretsService.set(SecretName.ai_active_provider, activeProvider),
+    geminiModel !== undefined &&
+      secretsService.set(SecretName.ai_gemini_model, geminiModel),
+    claudeModel !== undefined &&
+      secretsService.set(SecretName.ai_claude_model, claudeModel),
+  ]);
+
   res.status(200).send({ success: true });
 }) as unknown as RequestHandler);
 
@@ -80,33 +140,20 @@ handlers.post('/query', (async (req: Request, res: Response) => {
   await historyService.saveMessage(userId, budgetId, 'user', query);
 
   try {
-    const raw = await aiWorkerManager.runQuery(userId, budgetId, query, {
+    const result = (await aiWorkerManager.runQuery(userId, budgetId, query, {
       budgetData,
-    });
-    console.log(
-      '[ai] raw response type:',
-      typeof raw,
-      JSON.stringify(raw).slice(0, 300),
+    })) as AgentQueryResult;
+
+    await historyService.saveMessage(
+      userId,
+      budgetId,
+      'assistant',
+      result.response,
     );
-
-    // AgentExecutor returns { output: string, intermediateSteps: [...] }
-    // Ensure we always extract a plain string for the client.
-    const rawUnknown = raw as unknown as Record<string, unknown>;
-    let output: string;
-    if (typeof raw === 'string') {
-      output = raw;
-    } else if (typeof rawUnknown?.output === 'string') {
-      output = rawUnknown.output;
-    } else if (typeof rawUnknown?.text === 'string') {
-      output = rawUnknown.text;
-    } else if (typeof rawUnknown?.content === 'string') {
-      output = rawUnknown.content;
-    } else {
-      output = JSON.stringify(raw);
-    }
-
-    await historyService.saveMessage(userId, budgetId, 'assistant', output);
-    res.status(200).send({ response: output });
+    res.status(200).send({
+      response: result.response,
+      pendingActions: result.pendingActions,
+    });
   } catch (err) {
     console.error('AI query error:', err);
     res
@@ -147,16 +194,23 @@ handlers.post('/classify-transactions', (async (
     `[ai:classify-transactions] received ${transactions?.length ?? 0} transactions`,
   );
 
-  const googleApiKey = await secretsService.get(SecretName.ai_gemini_api_key);
-  const anthropicApiKey = await secretsService.get(
-    SecretName.ai_claude_api_key,
-  );
+  const [googleApiKey, anthropicApiKey, activeProvider, geminiModel, claudeModel] =
+    await Promise.all([
+      secretsService.get(SecretName.ai_gemini_api_key),
+      secretsService.get(SecretName.ai_claude_api_key),
+      secretsService.get(SecretName.ai_active_provider),
+      secretsService.get(SecretName.ai_gemini_model),
+      secretsService.get(SecretName.ai_claude_model),
+    ]);
 
   let model;
   try {
     model = getModelWithFallback(
       googleApiKey ?? undefined,
       anthropicApiKey ?? undefined,
+      (activeProvider ?? 'auto') as ActiveProvider,
+      geminiModel ?? DEFAULT_GEMINI_MODEL,
+      claudeModel ?? DEFAULT_CLAUDE_MODEL,
     );
   } catch {
     return res

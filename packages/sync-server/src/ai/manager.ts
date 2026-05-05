@@ -6,6 +6,8 @@ import createDebug from 'debug';
 
 import { SecretName, secretsService } from '#services/secrets-service';
 
+import type { AgentQueryResult } from '@actual-app/core/types/ai-actions';
+
 import type {
   BudgetPayload,
   WorkerInitData,
@@ -51,13 +53,14 @@ export class AIWorkerManager {
     budgetId: string,
     query: string,
     options: RunQueryOptions = {},
-  ): Promise<unknown> {
+  ): Promise<AgentQueryResult> {
     const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const factory = options.workerFactory ?? defaultWorkerFactory;
     const budgetData = options.budgetData ?? {
       transactions: [],
       accounts: [],
       categories: [],
+      rules: [], // ADD — matches BudgetPayload type
       payees: [],
       accountBalances: {},
     };
@@ -81,13 +84,20 @@ export class AIWorkerManager {
   }
 
   private async loadKeys(): Promise<WorkerInitData['aiKeys']> {
-    const [gemini, claude] = await Promise.all([
-      secretsService.get(SecretName.ai_gemini_api_key),
-      secretsService.get(SecretName.ai_claude_api_key),
-    ]);
+    const [gemini, claude, activeProvider, geminiModel, claudeModel] =
+      await Promise.all([
+        secretsService.get(SecretName.ai_gemini_api_key),
+        secretsService.get(SecretName.ai_claude_api_key),
+        secretsService.get(SecretName.ai_active_provider),
+        secretsService.get(SecretName.ai_gemini_model),
+        secretsService.get(SecretName.ai_claude_model),
+      ]);
     return {
       gemini: gemini ?? undefined,
       claude: claude ?? undefined,
+      activeProvider: activeProvider ?? 'auto',
+      geminiModel: geminiModel ?? undefined,
+      claudeModel: claudeModel ?? undefined,
     };
   }
 
@@ -97,7 +107,7 @@ export class AIWorkerManager {
     query: string,
     timeoutMs: number,
     budgetData: BudgetPayload,
-  ): Promise<unknown> {
+  ): Promise<AgentQueryResult> {
     return await new Promise((resolve, reject) => {
       let settled = false;
       let sentLoadBudget = false;
@@ -115,7 +125,7 @@ export class AIWorkerManager {
         } catch (err) {
           debug('worker termination failed: %s', err);
         }
-        if (action === 'resolve') resolve(value);
+        if (action === 'resolve') resolve(value as AgentQueryResult);
         else reject(value as Error);
       };
 
