@@ -272,7 +272,13 @@ Plans:
 2. `PendingAction` type in `ai-actions.ts` has a `create_rule` variant (with full RuleEntity-compatible structure: stage, conditionsOp, conditions, actions) and an `update_rule` variant (ruleId + changes object); TypeScript compiles with no new errors
 3. AgentSidebar `case 'create_rule': await send('rules-add', action.rule)` and `case 'update_rule': await send('rule-update', ...)` are wired and only execute after user confirmation (same gate as existing categorization pendingActions)
 
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+
+- [ ] 22-01-PLAN.md — Widen PendingAction types: add UpdateRuleAction, use NewRuleEntity (RULE-TYPES-01)
+- [ ] 22-02-PLAN.md — Backend pipeline: agent.ts processQuery + worker.ts rules-get + manager.ts type tightening + app-ai.ts pendingActions in response (RULE-DATA-01)
+- [ ] 22-03-PLAN.md — AgentSidebar: rules fetch, pendingActions state, inline confirmation strip, handleConfirm execution (RULE-DATA-01, RULE-FE-01)
 
 ### Phase 23: Rule Management Tools
 
@@ -305,5 +311,17 @@ Plans:
 | 19. Backend Transfer Detection         | v1.6      | 0/3            | In planning | -          |
 | 20. Transfer Detection Integration     | v1.6      | 0/TBD          | Not started | -          |
 | 21. Frontend Transfer Review & Pairing | v1.6      | 0/TBD          | Not started | -          |
-| 22. Rule Data Plumbing                 | v1.7      | 0/TBD          | Not started | -          |
+| 22. Rule Data Plumbing                 | v1.7      | 0/3            | In planning | -          |
 | 23. Rule Management Tools              | v1.7      | 0/TBD          | Not started | -          |
+
+## Backlog
+
+### Phase 999.1: Follow-up — Phase 16 verification gaps (BACKLOG)
+
+**Goal:** Resolve two verification failures deferred from Phase 16 (Backend Classify Endpoint)
+**Source phase:** 16
+**Deferred at:** 2026-05-05 during /gsd-next advancement to Phase 22
+**Items:**
+
+- [ ] FILT-01: off-budget account transactions excluded — `TransactionFilterer` has no `accounts` parameter; off-budget exclusion currently relies on frontend pre-filtering (backend enforcement absent)
+- [ ] SC-4: wire existing sync-server `express-rate-limit` infrastructure to `/ai/classify-transactions` — currently only uses sequential `for...of` loop pacing
