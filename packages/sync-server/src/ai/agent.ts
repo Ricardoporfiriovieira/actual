@@ -1,10 +1,22 @@
-import { HumanMessage, SystemMessage, ToolMessage } from '@langchain/core/messages';
+import {
+  HumanMessage,
+  SystemMessage,
+  ToolMessage,
+} from '@langchain/core/messages';
 import type { BaseMessage } from '@langchain/core/messages';
 import { DynamicStructuredTool } from '@langchain/core/tools';
 import { z } from 'zod';
 
+import type { AgentQueryResult } from '@actual-app/core/types/ai-actions';
+
+import { ActionCollector } from './action-collector.js';
 import { systemPrompt } from './prompts.js';
-import { getModelWithFallback } from './providers.js';
+import {
+  type ActiveProvider,
+  DEFAULT_CLAUDE_MODEL,
+  DEFAULT_GEMINI_MODEL,
+  getModelWithFallback,
+} from './providers.js';
 import {
   classify_transaction,
   get_budget_summary,
@@ -18,8 +30,17 @@ export const createAgent = (
   context: ToolContext,
   googleApiKey: string,
   anthropicApiKey: string,
+  activeProvider: ActiveProvider = 'auto',
+  geminiModel = DEFAULT_GEMINI_MODEL,
+  claudeModel = DEFAULT_CLAUDE_MODEL,
 ) => {
-  const model = getModelWithFallback(googleApiKey, anthropicApiKey);
+  const model = getModelWithFallback(
+    googleApiKey || undefined,
+    anthropicApiKey || undefined,
+    activeProvider,
+    geminiModel,
+    claudeModel,
+  );
 
   const tools = [
     new DynamicStructuredTool({
@@ -70,7 +91,9 @@ export const createAgent = (
   const modelWithTools = model.bind({ tools });
 
   return {
-    async processQuery(input: string) {
+    async processQuery(input: string): Promise<AgentQueryResult> {
+      const collector = new ActionCollector();
+
       const messages: BaseMessage[] = [
         new SystemMessage(systemPrompt),
         new HumanMessage(input),
@@ -113,11 +136,18 @@ export const createAgent = (
           continue;
         }
 
-        return typeof response.content === 'string'
-          ? response.content
-          : JSON.stringify(response.content);
+        return {
+          response:
+            typeof response.content === 'string'
+              ? response.content
+              : JSON.stringify(response.content),
+          pendingActions: collector.getAll(),
+        };
       }
-      return "I'm sorry, I needed too many steps.";
+      return {
+        response: "I'm sorry, I needed too many steps.",
+        pendingActions: collector.getAll(),
+      };
     },
   };
 };
