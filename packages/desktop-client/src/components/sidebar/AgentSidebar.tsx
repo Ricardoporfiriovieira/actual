@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation, Trans } from 'react-i18next';
 
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
@@ -21,6 +21,20 @@ type AgentSidebarProps = {
   isVisible: boolean;
   onToggle: () => void;
 };
+
+function describeAction(action: PendingAction): string {
+  if (action.type === 'categorize_transaction') {
+    const payeeShort = action.transactionId.slice(0, 8);
+    return `Categorize: transaction ${payeeShort}…`;
+  }
+  if (action.type === 'create_rule') {
+    return `Create rule: ${action.rule.conditionsOp} — ${action.rule.conditions.length} condition(s) → ${action.rule.actions.length} action(s)`;
+  }
+  if (action.type === 'update_rule') {
+    return `Update rule: ${action.ruleId.slice(0, 8)}… — ${action.actions.length} new action(s)`;
+  }
+  return 'Unknown action';
+}
 
 export function AgentSidebar({
   isVisible,
@@ -44,7 +58,7 @@ export function AgentSidebar({
 
   const handleSend = async () => {
     if (!input.trim() || isFetching) return;
-    setPendingActions([]);   // Clear previous batch before each new query
+    setPendingActions([]); // Clear previous batch before each new query
 
     if (!budgetId) {
       setMessages(prev => [
@@ -145,7 +159,10 @@ export function AgentSidebar({
 
       // Set the new pending batch (clear any previous one)
       setPendingActions(incoming);
-      setMessages(prev => [...prev, { role: 'assistant', content: aiResponse }]);
+      setMessages(prev => [
+        ...prev,
+        { role: 'assistant', content: aiResponse },
+      ]);
     } catch (err: unknown) {
       const errorMessage =
         err instanceof Error
@@ -158,6 +175,46 @@ export function AgentSidebar({
       ]);
     } finally {
       setIsFetching(false);
+    }
+  };
+
+  const handleConfirm = async () => {
+    setIsConfirming(true);
+    try {
+      for (const action of pendingActions) {
+        if (action.type === 'categorize_transaction') {
+          await send('transaction-update', {
+            id: action.transactionId,
+            category: action.categoryId,
+          } as any);
+        } else if (action.type === 'create_rule') {
+          await send('rule-add', action.rule as any);
+        } else if (action.type === 'update_rule') {
+          // updateRule requires full RuleEntity — find existing rule and merge actions only
+          const existing = fetchedRules.find(r => r.id === action.ruleId);
+          if (existing) {
+            await send('rule-update', {
+              ...existing,
+              actions: action.actions,
+            } as any);
+          }
+          // If rule not found, skip (Phase 14 adds UUID pre-validation)
+        }
+      }
+      setPendingActions([]);
+      setMessages(prev => [
+        ...prev,
+        { role: 'assistant', content: t('Changes applied.') },
+      ]);
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      setMessages(prev => [
+        ...prev,
+        { role: 'assistant', content: t('Error: ') + errorMessage },
+      ]);
+      setPendingActions([]);
+    } finally {
+      setIsConfirming(false);
     }
   };
 
@@ -203,6 +260,74 @@ export function AgentSidebar({
           </div>
         ))}
       </View>
+
+      {pendingActions.length > 0 && (
+        <div
+          style={{
+            border: `1px solid ${theme.tableBorder}`,
+            borderRadius: '4px',
+            padding: '12px 16px',
+            marginBottom: '8px',
+            backgroundColor: theme.tableBackground,
+            fontSize: '12px',
+            color: theme.sidebarItemText,
+          }}
+        >
+          {isConfirming ? (
+            <div style={{ color: theme.pageTextSubdued }}>
+              {t('Applying...')}
+            </div>
+          ) : (
+            <>
+              {pendingActions.map((action, i) => (
+                <div key={i} style={{ marginBottom: '4px', lineHeight: 1.5 }}>
+                  {describeAction(action)}
+                </div>
+              ))}
+            </>
+          )}
+          <div
+            style={{
+              marginTop: '12px',
+              display: 'flex',
+              gap: '8px',
+            }}
+          >
+            <button
+              disabled={isConfirming}
+              onClick={handleConfirm}
+              className={css({
+                padding: '5px 8px',
+                cursor: isConfirming ? 'not-allowed' : 'pointer',
+                backgroundColor: theme.buttonPrimaryBackground,
+                color: theme.buttonPrimaryText,
+                border: 'none',
+                borderRadius: '4px',
+                opacity: isConfirming ? 0.6 : 1,
+                fontSize: '12px',
+              })}
+            >
+              {<Trans>Confirm</Trans>}
+            </button>
+            <button
+              disabled={isConfirming}
+              onClick={() => setPendingActions([])}
+              className={css({
+                padding: '5px 8px',
+                cursor: isConfirming ? 'not-allowed' : 'pointer',
+                backgroundColor: theme.buttonNormalBackground,
+                color: theme.buttonNormalText,
+                border: `1px solid ${theme.tableBorder}`,
+                borderRadius: '4px',
+                opacity: isConfirming ? 0.6 : 1,
+                fontSize: '12px',
+              })}
+            >
+              {t('Cancel')}
+            </button>
+          </div>
+        </div>
+      )}
 
       <input
         type="text"
