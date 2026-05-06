@@ -216,6 +216,14 @@ export const createAgent = (
                   }),
                 );
               }
+            } else {
+              messages.push(
+                new ToolMessage({
+                  tool_call_id: toolCall.id || `call_${Math.random()}`,
+                  content: `Error: Unknown tool '${toolCall.name}'.`,
+                  name: toolCall.name,
+                }),
+              );
             }
           }
           continue;
