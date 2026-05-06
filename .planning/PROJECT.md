@@ -2,55 +2,37 @@
 
 ## Core Value
 
-Continuous improvement of Actual Budget through targeted features and integrations.
+Continuous improvement of Actual Budget through targeted AI features and integrations.
 
-## Current Milestone: v1.7 AI Rule Assistant
+## Current State — Post v1.7
 
-**Goal:** Permitir que o usuário peça ao agente de IA para visualizar, sugerir, criar e editar rules de categorização no Actual Budget — usando o mesmo fluxo de confirmação via pendingAction da categorização.
+**Shipped:** v1.7 AI Rule Assistant (2026-05-06)
 
-**Target features:**
+The AI agent can now manage Actual Budget rules through natural language: list existing rules with human-readable names, receive payee-frequency-based suggestions for uncategorized transactions, create new rules, and update existing rules — all gated behind a frontend confirmation strip before any mutation reaches loot-core. E2EE constraint preserved throughout.
 
-- `list_rules` tool — lista rules existentes com nomes legíveis (payee/categoria, sem UUIDs)
-- `suggest_rules_for_uncategorized` tool — agrupa transações não categorizadas por payee e propõe rules
-- `create_rule` tool — enfileira pendingAction `create_rule`; frontend executa via `send('rules-add', rule)`
-- `update_rule` tool — enfileira pendingAction `update_rule`; frontend executa via `send('rule-update', ...)`
-- Frontend: handlers para novos tipos de pendingAction no AgentSidebar; envio de `rules` no `budgetData`
-- Worker: mapeia `rules-get` no contexto de dados de budget em memória
-- System prompt: fluxo de gerenciamento de rules, regras de negócio (seleção de estágio, dedup, preferência `is` vs `contains`)
+## Paused Milestones (pick up with /gsd-new-milestone or /gsd-plan-phase)
 
-## Previous Milestone: v1.6 Automatic Transfer Detection & Classification (In Progress)
+**v1.3 AI Chat Polish** (Phases 10-11, never executed):
 
-**Goal:** Detectar automaticamente transferências entre contas próprias e pagamentos de faturas de cartão — antes de enviar para o LLM, uma etapa de detecção identifica pares de transações que são transferências (mesma valor, datas próximas) e padrões de pagamentos (PGTO CARTAO, CREDITO CARTAO), permitindo que o usuário revise e confirme antes de aplicar.
+- Phase 10: PT-BR locale file, AgentSidebar label translation
+- Phase 11: Markdown rendering, R$ formatter, visual message layout, loading indicator
 
-**Target features:**
+**v1.4 Agent Write-Back & Categorization** (Phases 12-15, Phase 12 done):
 
-- Detecção determinística de pares de transferência: ±3 dias, mesmo valor absoluto, uma saída e uma entrada
-- Detecção de padrões de pagamento de fatura: PGTO CARTAO, PAGAMENTO FATURA, LUIZA CRED, PGTO CARTAO CREDITO
-- Detecção de créditos de cartão: CREDITO CARTAO, DEVOLUCAO SALDO CREDOR
-- Integração no endpoint `/ai/classify-transactions`: retorna transferências detectadas separadas de transações categorizáveis
-- UI de revisão: mostra pares detectados com badge "Transferência", candidatos não pareados com opção de pareamento manual
-- Criação de pares de transferência: usa `send('transactions-batch-update')` com linking bidirecional via `transfer_id` e payee de transferência
-- Tags nas notas: `#actual-transfer` para transferências pareadas
+- Phase 12 ✅: PendingAction types + ActionCollector scaffolding (2026-04-28)
+- Phases 13-15: backend plumbing, frontend safety gates, write-back tools still pending
 
-## Previous Milestone: v1.4 Agent Write-Back & Categorization (In Progress)
+**v1.5 Batch AI Auto-Categorization** (Phases 16-18, Phase 16 done):
 
-**Phase 12 complete (2026-04-28):** `categorize_transactions_auto` removed; `PendingAction`/`AgentQueryResult` types created in loot-core; `ActionCollector` class with unit tests ready for Phase 13 wiring.
+- Phase 16 ✅: `/ai/classify-transactions` backend endpoint (2026-05-02)
+- Phases 17-18: frontend review modal, tagging still pending
 
-**Remaining (deferred):**
+**v1.6 Automatic Transfer Detection** (Phases 19-21, Phase 19 done):
 
-- Phase 13: Wire `ActionCollector` through `processQuery()` → worker → manager → HTTP response
-- Phase 14: Frontend safety gates (UUID validation, confirmation modal, `isApplying` state) + loot-core write-back execution
-- Phase 15: Fix `get_uncategorized_transactions`, `apply_category_to_transaction` tool, `create_categorization_rule` tool, system prompt update
+- Phase 19 ✅: `TransferDetector` class (2026-05-04)
+- Phases 20-21: integration into classify endpoint, frontend review still pending
 
-## Previous Milestone: v1.3 AI Chat Polish (Deferred)
-
-**Planned but not executed:** PT-BR locale file, AgentSidebar label translation, Markdown rendering, R$ 1.234,56 formatter. Deferred to allow pivot to agent write-back capabilities.
-
-## Previous Milestone: v1.2 AI Chat — Working End-to-End (Completed)
-
-**Delivered:** BudgetPayload threading, worker stubs replaced with real LangChain agent (in-memory store), AgentSidebar fetches 90-day transaction snapshot and sends budget data with each query. End-to-end `/ai/query` flow live.
-
-## Validated Requirements (Previous Milestones)
+## Validated Requirements
 
 **v1.0 — Pluggy Integration:**
 
@@ -76,61 +58,67 @@ Continuous improvement of Actual Budget through targeted features and integratio
 - Agent tools use in-memory budget data (transactions, accounts)
 - AgentSidebar fetches 90-day transaction snapshot and sends `budgetData` with each `/ai/query` request
 
-**v1.3 — AI Chat Polish (Deferred):**
+**v1.7 — AI Rule Assistant:**
 
-- PT-BR locale file and AgentSidebar label translation (planned, not executed)
-- Markdown rendering and R$ formatter (planned, not executed)
+- ✓ RULE-DATA-01 — Rules flow frontend → `BudgetPayload` → worker in-memory → tools — v1.7
+- ✓ RULE-TYPES-01 — `PendingAction` union extended with `CreateRuleAction` + `UpdateRuleAction` — v1.7
+- ✓ RULE-FE-01 — AgentSidebar confirmation strip dispatches `rules-add` / `rule-update` — v1.7
+- ✓ RULE-01 — `list_rules` tool with UUID resolution — v1.7
+- ✓ RULE-02 — `suggest_rules_for_uncategorized` with frequency inference — v1.7
+- ✓ RULE-03 — `create_rule` with array UUID validation — v1.7
+- ✓ RULE-04 — `update_rule` with ruleId existence check — v1.7
+- ✓ RULE-PROMPT-01 — System prompt `## RULE MANAGEMENT` section — v1.7
 
 ## Active Requirements
 
-(See REQUIREMENTS.md for full list)
+(Pending milestones v1.3–v1.6 — see archived REQUIREMENTS.md at `.planning/milestones/v1.7-REQUIREMENTS.md`)
+
+Next milestone to define: consider sequencing v1.3/v1.4 chat polish and write-back, or continue v1.5/v1.6 classification and transfer features.
 
 ## Out of Scope
 
 - Direct frontend LLM calls (security risk)
 - Unstructured UI generation (HTML/React output)
+- Standalone Docker service (actual-ai approach) — integration is in-app
+- Server-side budget file access — E2EE constraint; server never opens budget SQLite
+- Real-time streaming classification results
+- Auto-apply without review — user confirmation always required
 
 ## Context
 
-**Existing integration:**
-
-- `loot-core` APIs are the foundation.
-- AI must use existing endpoints via the new Tool Layer.
-
 **Codebase map:** `.planning/codebase/`
+
+**Architecture:** AI logic on `sync-server`, budget data delivered by frontend (E2EE preserved). Tools read from in-memory `BudgetPayload`. Write-backs via `pendingActions` pipeline → frontend `send()`.
+
+**Key files:**
+
+- `packages/sync-server/src/ai/tools/index.ts` — all agent tools
+- `packages/sync-server/src/ai/agent.ts` — `processQuery()`, tool registration
+- `packages/sync-server/src/ai/worker.ts` — `BudgetPayload`, in-memory context
+- `packages/desktop-client/src/components/sidebar/AgentSidebar.tsx` — confirmation gate
 
 ## Constraints
 
 - **Tech stack:** TypeScript / LangChain
 - **Security:** API keys strictly in backend, encrypted. Explicit user opt-in for data sharing.
+- **E2EE:** Server never opens budget SQLite — all reads via frontend-sent payload, all writes via frontend `send()` after user confirmation.
 - **Output:** JSON only, strictly matching Actual Budget report schema.
 
 ## Key Decisions
 
-| Decision              | Rationale                                                       | Outcome   |
-| --------------------- | --------------------------------------------------------------- | --------- |
-| Backend Orchestration | Ensures API keys are secure and prevents frontend overload      | — Pending |
-| LangChain             | Standardizes tool calling and multi-step reasoning              | — Pending |
-| Tool Definition Layer | Decouples AI from raw APIs, ensuring semantic and secure access | — Pending |
-| JSON-only Output      | UI rendering remains deterministic and safe                     | — Pending |
+| Decision                                 | Rationale                                                                             | Outcome           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------- | ----------------- |
+| Backend Orchestration                    | Ensures API keys are secure and prevents frontend overload                            | ✓ Good            |
+| LangChain                                | Standardizes tool calling and multi-step reasoning                                    | ✓ Good            |
+| Tool Definition Layer                    | Decouples AI from raw APIs, ensuring semantic and secure access                       | ✓ Good            |
+| JSON-only Output                         | UI rendering remains deterministic and safe                                           | ✓ Good            |
+| `pendingActions` pipeline                | Server queues writes, frontend confirms and executes — preserves E2EE                 | ✓ Good            |
+| `ActionCollector` per-query              | Instantiated inside `processQuery()` to prevent action leakage across queries         | ✓ Good            |
+| Structural `Collector` type              | Avoids oxlint rewriting relative imports to non-existent `#ai/action-collector` alias | ✓ Good            |
+| `UpdateRuleAction` actions-only          | `ruleId + RuleActionEntity[]` only; stage/conditions changes deferred                 | — Pending revisit |
+| `fetchedRules.find()` merge              | Frontend merges rule for `update_rule` — server requires full `RuleEntity`            | ✓ Good            |
+| `modelWithTools` inside `processQuery()` | Enables per-query `collectorTools` (create_rule, update_rule) in same binding         | ✓ Good            |
 
 ---
 
-## Evolution
-
-This document evolves at phase transitions and milestone boundaries.
-
-**After each phase transition** (via `/gsd-transition`):
-
-1. Requirements invalidated? → Move to Out of Scope with reason
-2. Requirements validated? → Move to Validated with phase reference
-3. New requirements emerged? → Add to Active
-4. Decisions to log? → Add to Key Decisions
-5. "What This Is" still accurate? → Update if drifted
-
-**After each milestone** (via `/gsd-complete-milestone`):
-
-1. Full review of all sections
-2. Core Value check — still the right priority?
-3. Audit Out of Scope — reasons still valid?
-4. Update Context with current state
+_Last updated: 2026-05-06 after v1.7 AI Rule Assistant milestone_

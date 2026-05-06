@@ -2,19 +2,18 @@
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-05-04)
+See: .planning/PROJECT.md (updated 2026-05-06)
 
-**Core value:** Continuous improvement of Actual Budget through targeted features and integrations.
-**Current focus:** v1.7 AI Rule Assistant — Phase 23 (Rule Management Tools) complete ✓. Milestone v1.7 done.
+**Core value:** Continuous improvement of Actual Budget through targeted AI features and integrations.
+**Current focus:** Milestone v1.7 AI Rule Assistant archived. Planning next milestone.
 
 ## Current Position
 
-Phase: 23 — Rule Management Tools
-Plan: 23-03 (complete)
-Status: Phase complete — all 3 plans executed and verified
-Last activity: 2026-05-06 — Phase 23 executed: list_rules, suggest_rules_for_uncategorized, create_rule, update_rule + system prompt RULE MANAGEMENT section. 475 tests pass.
+Phase: — (between milestones)
+Status: v1.7 AI Rule Assistant archived 2026-05-06
+Last activity: 2026-05-06 — Milestone v1.7 closed. MILESTONES.md created. ROADMAP.md, PROJECT.md updated. Archives in .planning/milestones/v1.7-\*.
 
-[░░░░░░░░░░░░░░░░░░░░] 0% (Milestone v1.7 — 0/2 phases complete)
+[████████████████████] 100% (Milestone v1.7 — 2/2 phases complete)
 
 ## Performance Metrics
 
@@ -98,9 +97,26 @@ None.
 | 260428-ep3 | Fix AI worker timeout error in /ai/query endpoint (30000ms exceeded) | 2026-04-28 | 1231a7f22 | [260428-ep3-fix-ai-worker-timeout](./quick/260428-ep3-fix-ai-worker-timeout/)                       |
 | 260428-ep4 | Fix AI agent reporting wrong uncategorized count (context overflow)  | 2026-04-28 | cf462864e | [260428-ep4-fix-uncategorized-count-overflow](./quick/260428-ep4-fix-uncategorized-count-overflow/) |
 
+## Deferred Items
+
+Items acknowledged and deferred at v1.7 milestone close on 2026-05-06:
+
+| Category         | Item                                            | Status                    |
+| ---------------- | ----------------------------------------------- | ------------------------- |
+| uat_gap          | Phase 10: 10-HUMAN-UAT.md (3 pending scenarios) | partial                   |
+| uat_gap          | Phase 17: 17-HUMAN-UAT.md (3 pending scenarios) | partial                   |
+| uat_gap          | Phase 19: 19-HUMAN-UAT.md (1 pending scenario)  | partial                   |
+| verification_gap | Phase 10: 10-VERIFICATION.md                    | human_needed              |
+| verification_gap | Phase 17: 17-VERIFICATION.md                    | human_needed              |
+| verification_gap | Phase 19: 19-VERIFICATION.md                    | human_needed              |
+| quick_task       | 260428-ep3-fix-ai-worker-timeout                | missing completion marker |
+| quick_task       | 260428-ep4-fix-uncategorized-count-overflow     | missing completion marker |
+
+Note: All UAT/verification gaps are from paused milestones (v1.3 Phase 10, v1.5 Phase 17, v1.6 Phase 19). Quick tasks ep3/ep4 were committed (commits 1231a7f22, cf462864e) but lack task completion markers.
+
 ## Session Continuity
 
 Last session: 2026-05-06
-Stopped at: Phase 23 executed and verified. Milestone v1.7 AI Rule Assistant complete.
-Resume file: `.planning/phases/23-rule-management-tools/`
-Next action: `/gsd-progress` to review overall status; consider `/gsd-code-review-fix 23` for WR-01/WR-02 warnings
+Stopped at: Milestone v1.7 archived. git tag v1.7 pending push.
+Resume file: `.planning/milestones/v1.7-ROADMAP.md`
+Next action: `/gsd-new-milestone` to define next milestone (v1.8 or resume v1.3/v1.4/v1.5/v1.6)
