@@ -1,3 +1,4 @@
+import type { PendingAction } from '@actual-app/core/types/ai-actions';
 import type { Handlers } from '@actual-app/core/types/handlers';
 import type {
   NewRuleEntity,
@@ -5,9 +6,9 @@ import type {
   RuleEntity,
 } from '@actual-app/core/types/models/rule';
 
-import { type ActionCollector } from '#ai/action-collector';
-
 import { redact } from './redaction-config.js';
+
+type Collector = { add: (action: PendingAction) => void };
 
 /** UUID pattern: 8-4-4-4-12 hex chars */
 const UUID_REGEX =
@@ -246,7 +247,7 @@ export async function classify_transaction(
 
 export async function create_rule(
   context: ToolContext,
-  collector: ActionCollector,
+  collector: Collector,
   {
     stage,
     conditionsOp,
@@ -292,7 +293,7 @@ export async function create_rule(
 
 export async function update_rule(
   context: ToolContext,
-  collector: ActionCollector,
+  collector: Collector,
   {
     ruleId,
     actions,

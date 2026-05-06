@@ -1,3 +1,4 @@
+import type { AgentQueryResult } from '@actual-app/core/types/ai-actions';
 import {
   HumanMessage,
   SystemMessage,
@@ -7,22 +8,24 @@ import type { BaseMessage } from '@langchain/core/messages';
 import { DynamicStructuredTool } from '@langchain/core/tools';
 import { z } from 'zod';
 
-import type { AgentQueryResult } from '@actual-app/core/types/ai-actions';
-
 import { ActionCollector } from './action-collector.js';
 import { systemPrompt } from './prompts.js';
 import {
-  type ActiveProvider,
   DEFAULT_CLAUDE_MODEL,
   DEFAULT_GEMINI_MODEL,
   getModelWithFallback,
 } from './providers.js';
+import type { ActiveProvider } from './providers.js';
 import {
   classify_transaction,
+  create_rule,
   get_budget_summary,
   get_transactions,
   get_uncategorized_transactions,
   list_accounts,
+  list_rules,
+  suggest_rules_for_uncategorized,
+  update_rule,
 } from './tools/index.js';
 import type { ToolContext } from './tools/index.js';
 
@@ -86,13 +89,95 @@ export const createAgent = (
           suggestedCategoryId: input.suggestedCategoryId,
         }),
     }),
+    new DynamicStructuredTool({
+      name: 'list_rules',
+      description:
+        'Lists all existing rules with human-readable conditions and actions. Use before creating a new rule to check for duplicates. Returns each rule with id, stage, conditionsSummary, and actionsSummary.',
+      schema: z.object({}),
+      func: () => list_rules(context),
+    }),
+    new DynamicStructuredTool({
+      name: 'suggest_rules_for_uncategorized',
+      description:
+        'Groups uncategorized transactions by payee and suggests a categorization rule for each group. Returns up to 10 suggestions with payeeName, suggestedCategoryName, transactionCount, and sampleTransactions.',
+      schema: z.object({}),
+      func: () => suggest_rules_for_uncategorized(context),
+    }),
   ];
-
-  const modelWithTools = model.bind({ tools });
 
   return {
     async processQuery(input: string): Promise<AgentQueryResult> {
       const collector = new ActionCollector();
+
+      const collectorTools = [
+        new DynamicStructuredTool({
+          name: 'create_rule',
+          description:
+            'Queue a new categorization or rename rule for user confirmation. ALWAYS call list_rules first to check for duplicates. Explain the proposed rule in plain language before calling this tool. The rule is not applied until the user confirms in the confirmation strip.',
+          schema: z.object({
+            stage: z
+              .enum(['pre', 'post'])
+              .nullable()
+              .describe(
+                'null = categorization rule (runs at import); "pre" = payee rename (runs before categorization)',
+              ),
+            conditionsOp: z.enum(['and', 'or']),
+            conditions: z.array(
+              z.object({
+                field: z
+                  .string()
+                  .describe('e.g. "payee", "imported_payee", "notes"'),
+                op: z.string().describe('e.g. "is", "contains", "matches"'),
+                value: z.unknown(),
+              }),
+            ),
+            actions: z.array(
+              z.object({
+                op: z.string().describe('e.g. "set"'),
+                field: z
+                  .string()
+                  .optional()
+                  .describe('e.g. "category", "payee_name"'),
+                value: z.unknown().optional(),
+              }),
+            ),
+          }),
+          func: input =>
+            create_rule(
+              context,
+              collector,
+              input as Parameters<typeof create_rule>[2],
+            ),
+        }),
+        new DynamicStructuredTool({
+          name: 'update_rule',
+          description:
+            "Queue an update to an existing rule's actions for user confirmation. Use list_rules to get the ruleId. Only actions can be updated (stage and conditions are read-only). The update is not applied until the user confirms.",
+          schema: z.object({
+            ruleId: z
+              .string()
+              .describe(
+                'The id of the rule to update. Get it from list_rules.',
+              ),
+            actions: z.array(
+              z.object({
+                op: z.string(),
+                field: z.string().optional(),
+                value: z.unknown().optional(),
+              }),
+            ),
+          }),
+          func: input =>
+            update_rule(
+              context,
+              collector,
+              input as Parameters<typeof update_rule>[2],
+            ),
+        }),
+      ];
+
+      const allTools = [...tools, ...collectorTools];
+      const modelWithTools = model.bind({ tools: allTools });
 
       const messages: BaseMessage[] = [
         new SystemMessage(systemPrompt),
@@ -106,7 +191,7 @@ export const createAgent = (
 
         if (response.tool_calls && response.tool_calls.length > 0) {
           for (const toolCall of response.tool_calls) {
-            const tool = tools.find(t => t.name === toolCall.name);
+            const tool = allTools.find(t => t.name === toolCall.name);
             if (tool) {
               try {
                 const result = await (
