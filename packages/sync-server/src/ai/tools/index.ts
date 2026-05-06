@@ -1,5 +1,11 @@
 import type { Handlers } from '@actual-app/core/types/handlers';
-import type { RuleEntity } from '@actual-app/core/types/models/rule';
+import type {
+  NewRuleEntity,
+  RuleActionEntity,
+  RuleEntity,
+} from '@actual-app/core/types/models/rule';
+
+import { type ActionCollector } from '#ai/action-collector';
 
 import { redact } from './redaction-config.js';
 
@@ -236,4 +242,73 @@ export async function classify_transaction(
     } as unknown as Parameters<Handlers['transaction-update']>[0],
   );
   return { success: true, transactionId, categoryId: suggestedCategoryId };
+}
+
+export async function create_rule(
+  context: ToolContext,
+  collector: ActionCollector,
+  {
+    stage,
+    conditionsOp,
+    conditions,
+    actions,
+  }: {
+    stage: 'pre' | null | 'post';
+    conditionsOp: 'and' | 'or';
+    conditions: Array<{ field: string; op: string; value: unknown }>;
+    actions: Array<{ op: string; field?: string; value?: unknown }>;
+  },
+) {
+  // Validate category UUIDs in conditions and actions
+  const { list: categories } = (await context.send('get-categories')) as {
+    list: Array<{ id: string; name: string }>;
+  };
+  const categoryMap: Record<string, string> = Object.fromEntries(
+    categories.map(c => [c.id, c.name]),
+  );
+
+  const allValues = [
+    ...conditions.map(c => c.value),
+    ...actions.map(a => a.value),
+  ];
+
+  // NOTE: Only category UUIDs are validated here (D-11 partial delivery).
+  // Payee UUID validation is deferred — it requires a 'payees-get' case in
+  // worker.ts and a BudgetPayload.payees field, which are not yet implemented.
+  for (const val of allValues) {
+    if (typeof val === 'string' && UUID_REGEX.test(val) && !categoryMap[val]) {
+      return {
+        error: `Unknown UUID in conditions/actions: '${val}'. Use list_rules or get_budget_summary to find valid category IDs.`,
+      };
+    }
+  }
+
+  collector.add({
+    type: 'create_rule',
+    rule: { stage, conditionsOp, conditions, actions } as NewRuleEntity,
+  });
+  return redact({ success: true, queued: 'create_rule' });
+}
+
+export async function update_rule(
+  context: ToolContext,
+  collector: ActionCollector,
+  {
+    ruleId,
+    actions,
+  }: {
+    ruleId: string;
+    actions: RuleActionEntity[];
+  },
+) {
+  const rules = (await context.send('rules-get')) as RuleEntity[];
+  const existing = rules.find(r => r.id === ruleId);
+  if (!existing) {
+    return {
+      error: `Rule not found: '${ruleId}'. Use list_rules to see available rules.`,
+    };
+  }
+
+  collector.add({ type: 'update_rule', ruleId, actions });
+  return redact({ success: true, queued: 'update_rule' });
 }
