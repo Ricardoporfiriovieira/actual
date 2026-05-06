@@ -259,7 +259,7 @@ Plans:
 **Milestone Goal:** Give the AI agent full rule management capability — it can list existing rules, suggest rules based on uncategorized transaction patterns, create new rules, and update existing rules, all with user confirmation before any mutation is applied.
 
 - [ ] **Phase 22: Rule Data Plumbing** — Rules flow from frontend to agent context; PendingAction type supports `create_rule` and `update_rule` variants; AgentSidebar executes rule mutations after confirmation
-- [ ] **Phase 23: Rule Management Tools** — Four working rule tools (`list_rules`, `suggest_rules_for_uncategorized`, `create_rule`, `update_rule`) and an updated system prompt that teaches the full rule management workflow
+- [x] **Phase 23: Rule Management Tools** — Four working rule tools (`list_rules`, `suggest_rules_for_uncategorized`, `create_rule`, `update_rule`) and an updated system prompt that teaches the full rule management workflow ✓ 2026-05-06
 
 ### Phase 22: Rule Data Plumbing
 
@@ -297,9 +297,9 @@ Plans:
 
 Plans:
 
-- [ ] 23-01-PLAN.md — list_rules + suggest_rules_for_uncategorized read-only tools (RULE-01, RULE-02)
-- [ ] 23-02-PLAN.md — create_rule + update_rule write tools + agent.ts registration (RULE-03, RULE-04)
-- [ ] 23-03-PLAN.md — System prompt rule management section + test verification (RULE-PROMPT-01)
+- [x] 23-01-PLAN.md — list_rules + suggest_rules_for_uncategorized read-only tools (RULE-01, RULE-02)
+- [x] 23-02-PLAN.md — create_rule + update_rule write tools + agent.ts registration (RULE-03, RULE-04)
+- [x] 23-03-PLAN.md — System prompt rule management section + test verification (RULE-PROMPT-01)
 
 ## Progress
 
@@ -318,7 +318,7 @@ Plans:
 | 20. Transfer Detection Integration     | v1.6      | 0/TBD          | Not started | -          |
 | 21. Frontend Transfer Review & Pairing | v1.6      | 0/TBD          | Not started | -          |
 | 22. Rule Data Plumbing                 | v1.7      | 0/3            | In planning | -          |
-| 23. Rule Management Tools              | v1.7      | 0/3            | In planning | -          |
+| 23. Rule Management Tools              | v1.7      | 3/3            | Complete    | 2026-05-06 |
 
 ## Backlog
 
