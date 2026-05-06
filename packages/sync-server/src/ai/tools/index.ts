@@ -274,7 +274,15 @@ export async function create_rule(
   // NOTE: Only category UUIDs are validated here (D-11 partial delivery).
   // Payee UUID validation is deferred — it requires a 'payees-get' case in
   // worker.ts and a BudgetPayload.payees field, which are not yet implemented.
+
+  // Flatten array values (e.g. oneOf/notOneOf conditions carry arrays of UUIDs)
+  const flatValues: unknown[] = [];
   for (const val of allValues) {
+    if (Array.isArray(val)) flatValues.push(...val);
+    else flatValues.push(val);
+  }
+
+  for (const val of flatValues) {
     if (typeof val === 'string' && UUID_REGEX.test(val) && !categoryMap[val]) {
       return {
         error: `Unknown UUID in conditions/actions: '${val}'. Use list_rules or get_budget_summary to find valid category IDs.`,
