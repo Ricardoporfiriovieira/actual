@@ -29,20 +29,6 @@ export type ToolContext = {
 
 type RawTransaction = Record<string, unknown>;
 
-class InMemoryStore {
-  private data: Record<string, unknown> = {};
-
-  set(key: string, value: unknown) {
-    this.data[key] = value;
-  }
-
-  get(key: string) {
-    return this.data[key];
-  }
-}
-
-export const store = new InMemoryStore();
-
 export async function get_budget_summary(
   context: ToolContext,
   { month }: { month?: string },
