@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-05-04)
 
 **Core value:** Continuous improvement of Actual Budget through targeted features and integrations.
-**Current focus:** v1.7 AI Rule Assistant — Phase 22 (Rule Data Plumbing) is next.
+**Current focus:** v1.7 AI Rule Assistant — Phase 23 (Rule Management Tools) is next.
 
 ## Current Position
 
-Phase: 22 — Rule Data Plumbing
+Phase: 23 — Rule Management Tools
 Plan: —
-Status: Not started
-Last activity: 2026-05-04 — Milestone v1.7 AI Rule Assistant roadmap created (2 phases)
+Status: Ready to execute (3 plans)
+Last activity: 2026-05-06 — Phase 23 planned: 3 plans in 3 waves (read-only tools → write tools + registration → system prompt)
 
 [░░░░░░░░░░░░░░░░░░░░] 0% (Milestone v1.7 — 0/2 phases complete)
 
@@ -81,11 +81,11 @@ _Updated after each plan completion_
 - [x] Define v1.5 roadmap (Phases 16-18)
 - [x] Research loot-core transfer mechanism before scoping v1.6 (2026-05-03)
 - [x] Define v1.7 roadmap (Phases 22-23)
-- [ ] Research loot-core rule engine API (`rules-add`, `RuleEntity`) before implementing Phase 22 Rule Data Plumbing
+- [x] Research loot-core rule engine API — resolved via pattern mapper: `updateRule` requires full `RuleEntity`; `NewRuleEntity` imported directly from `@actual-app/core/types/models/rule` (2026-05-05)
 - [ ] Research correct transaction update command (`transaction-update` vs `transactions-batch-update`) — confirmed: use `transactions-batch-update` for batch
 - [ ] Deferred from v1.3: PT-BR locale, Markdown rendering, R$ formatter (low priority)
 - [x] Inspect actual-ai Handlebars prompt template before implementing Phase 16 prompt generator (BE-02)
-- [ ] Plan Phase 22: Rule Data Plumbing (RULE-DATA-01, RULE-TYPES-01, RULE-FE-01)
+- [x] Plan Phase 22: Rule Data Plumbing (RULE-DATA-01, RULE-TYPES-01, RULE-FE-01) — 3 plans, verified ✓ (2026-05-05)
 
 ### Blockers/Concerns
 
@@ -100,7 +100,7 @@ None.
 
 ## Session Continuity
 
-Last session: 2026-05-04
-Stopped at: Phase 22 context gathered — pendingActions pipeline scope, rule type widening, UpdateRuleAction shape, and confirmation UX decided.
-Resume file: `.planning/phases/22-rule-data-plumbing/22-CONTEXT.md`
-Next action: `/gsd-plan-phase 22`
+Last session: 2026-05-05
+Stopped at: Phase 22 planned — 3 plans in 3 waves, all verified. Ready to execute.
+Resume file: `.planning/phases/22-rule-data-plumbing/`
+Next action: `/gsd-execute-phase 22`
