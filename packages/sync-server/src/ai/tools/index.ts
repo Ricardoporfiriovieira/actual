@@ -1,6 +1,17 @@
 import type { Handlers } from '@actual-app/core/types/handlers';
+import type { RuleEntity } from '@actual-app/core/types/models/rule';
 
 import { redact } from './redaction-config.js';
+
+/** UUID pattern: 8-4-4-4-12 hex chars */
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function resolveId(id: unknown, map: Record<string, string>): string {
+  if (typeof id !== 'string') return String(id);
+  if (UUID_REGEX.test(id)) return map[id] ? `'${map[id]}'` : `[${id}]`;
+  return String(id);
+}
 
 export type ToolContext = {
   send: <K extends keyof Handlers, T extends Handlers[K]>(
@@ -56,6 +67,108 @@ export async function get_budget_summary(
 export async function list_accounts(context: ToolContext) {
   const accounts = (await context.send('accounts-get')) as unknown[];
   return redact(accounts);
+}
+
+export async function list_rules(context: ToolContext) {
+  const rules = (await context.send('rules-get')) as RuleEntity[];
+  const { list: categories } = (await context.send('get-categories')) as {
+    list: Array<{ id: string; name: string }>;
+  };
+  const categoryMap: Record<string, string> = Object.fromEntries(
+    categories.map(c => [c.id, c.name]),
+  );
+
+  const formatted = rules.map(rule => {
+    const conditionsSummary = rule.conditions
+      .map(c => {
+        const val = Array.isArray(c.value)
+          ? c.value.map(v => resolveId(v, categoryMap)).join(', ')
+          : resolveId(c.value, categoryMap);
+        return `${c.field} ${c.op} ${val}`;
+      })
+      .join(` ${rule.conditionsOp} `);
+
+    const actionsSummary = rule.actions
+      .map(a => {
+        if ('field' in a && 'value' in a) {
+          return `${a.op} ${a.field} → ${resolveId(a.value, categoryMap)}`;
+        }
+        return a.op;
+      })
+      .join(', ');
+
+    return {
+      id: rule.id,
+      stage: rule.stage ?? 'null',
+      conditionsOp: rule.conditionsOp,
+      conditionsSummary: conditionsSummary || '(no conditions)',
+      actionsSummary: actionsSummary || '(no actions)',
+    };
+  });
+
+  return redact({ count: formatted.length, rules: formatted });
+}
+
+export async function suggest_rules_for_uncategorized(context: ToolContext) {
+  const allData = (await context.send('query')) as { data: RawTransaction[] };
+  const { list: categories } = (await context.send('get-categories')) as {
+    list: Array<{ id: string; name: string }>;
+  };
+  const categoryMap: Record<string, string> = Object.fromEntries(
+    categories.map(c => [c.id, c.name]),
+  );
+
+  const allTransactions = allData.data;
+
+  // Group ALL transactions by payee_name (for category frequency inference)
+  const payeeCategoryFreq: Record<string, Record<string, number>> = {};
+  for (const t of allTransactions) {
+    const payeeName = t.payee_name as string | null;
+    const category = t.category as string | null;
+    if (!payeeName || !category) continue;
+    const key = payeeName.trim().toLowerCase();
+    payeeCategoryFreq[key] ??= {};
+    payeeCategoryFreq[key][category] =
+      (payeeCategoryFreq[key][category] ?? 0) + 1;
+  }
+
+  // Collect uncategorized transactions grouped by payee
+  const uncategorizedByPayee: Record<string, RawTransaction[]> = {};
+  for (const t of allTransactions) {
+    const payeeName = t.payee_name as string | null;
+    const category = t.category as string | null;
+    if (!payeeName || category) continue; // skip if no payee or already categorized
+    const key = payeeName.trim().toLowerCase();
+    uncategorizedByPayee[key] ??= [];
+    uncategorizedByPayee[key].push(t);
+  }
+
+  const suggestions = Object.entries(uncategorizedByPayee)
+    .slice(0, 10) // cap at 10
+    .map(([key, txns]) => {
+      const displayName = (txns[0].payee_name as string) ?? key;
+      const freq = payeeCategoryFreq[key] ?? {};
+      const topCategoryId =
+        Object.entries(freq).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+      const topCategoryName = topCategoryId
+        ? (categoryMap[topCategoryId] ?? null)
+        : null;
+
+      return {
+        payeeName: displayName,
+        suggestedCategoryName: topCategoryName,
+        suggestedCategoryId: topCategoryId,
+        transactionCount: txns.length,
+        sampleTransactions: txns.slice(0, 3).map(t => ({
+          id: t.id,
+          date: t.date,
+          amount: t.amount,
+          payee_name: t.payee_name,
+        })),
+      };
+    });
+
+  return redact({ count: suggestions.length, suggestions });
 }
 
 export async function get_uncategorized_transactions(context: ToolContext) {
