@@ -142,7 +142,9 @@ export async function suggest_rules_for_uncategorized(context: ToolContext) {
       const displayName = (txns[0].payee_name as string) ?? key;
       const freq = payeeCategoryFreq[key] ?? {};
       const topCategoryId =
-        Object.entries(freq).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+        Object.entries(freq)
+          .filter(([catId]) => categoryMap[catId]) // only valid, existing categories
+          .sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
       const topCategoryName = topCategoryId
         ? (categoryMap[topCategoryId] ?? null)
         : null;
