@@ -181,9 +181,7 @@ export async function suggest_rules_for_uncategorized(context: ToolContext) {
 export async function get_uncategorized_transactions(context: ToolContext) {
   const allData = (await context.send('query')) as { data: RawTransaction[] };
   const all = allData.data;
-  const uncategorized = all.filter(
-    (t: RawTransaction) => !t.category || t.category_name === null,
-  );
+  const uncategorized = all.filter((t: RawTransaction) => !t.category);
   console.log(
     `[tool:get_uncategorized_transactions] total:${all.length} uncategorized:${uncategorized.length}`,
   );
