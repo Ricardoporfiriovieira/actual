@@ -293,7 +293,13 @@ Plans:
 4. `update_rule` tool queues an `update_rule` pendingAction with the target ruleId and updated actions; calling it with an unknown ruleId returns a structured error
 5. The system prompt teaches the agent: list rules before suggesting, explain rules in plain language before creating, check for duplicates, stage guidance (null for categorization, pre for payee rename), and condition guidance (is for exact payees, contains for variable suffixes)
 
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+
+- [ ] 23-01-PLAN.md — list_rules + suggest_rules_for_uncategorized read-only tools (RULE-01, RULE-02)
+- [ ] 23-02-PLAN.md — create_rule + update_rule write tools + agent.ts registration (RULE-03, RULE-04)
+- [ ] 23-03-PLAN.md — System prompt rule management section + test verification (RULE-PROMPT-01)
 
 ## Progress
 
@@ -312,7 +318,7 @@ Plans:
 | 20. Transfer Detection Integration     | v1.6      | 0/TBD          | Not started | -          |
 | 21. Frontend Transfer Review & Pairing | v1.6      | 0/TBD          | Not started | -          |
 | 22. Rule Data Plumbing                 | v1.7      | 0/3            | In planning | -          |
-| 23. Rule Management Tools              | v1.7      | 0/TBD          | Not started | -          |
+| 23. Rule Management Tools              | v1.7      | 0/3            | In planning | -          |
 
 ## Backlog
 
